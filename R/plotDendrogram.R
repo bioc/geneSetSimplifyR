@@ -115,6 +115,7 @@ plotDendrogram <- function(
 #' @return A data.frame with columns `x`, `y`, `xend` and `yend`; leaves are
 #'   at `x = 1, 2, ...` in the order of `hc$order` and at `leafHeight`.
 #' @keywords internal
+#' @noRd
 dendrogramSegments <- function(hc, leafHeight = 0) {
     nLeaves <- length(hc$order)
     leafX <- integer(nLeaves)

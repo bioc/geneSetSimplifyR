@@ -157,6 +157,7 @@ plotViolin <- function(
 #' @param data Data for the layer.
 #' @return A ggplot2 layer.
 #' @keywords internal
+#' @noRd
 violinWithMedian <- function(data) {
     if (utils::packageVersion("ggplot2") >= "4.0.0") {
         geom_violin(data = data, scale = 'width',

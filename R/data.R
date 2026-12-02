@@ -27,6 +27,10 @@
 #'   \item{pval}{p-value from fgsea.}
 #'   \item{padj}{Benjamini-Hochberg adjusted p-value from fgsea.}
 #' }
+#' @details The data are a fixed snapshot. The fgsea results they were taken
+#'   from are not public, so they cannot be regenerated from public inputs;
+#'   `inst/scripts/make-exampleEnrichment.R` documents how they were made and
+#'   checks the snapshot against those results.
 #' @source Computed with `fgsea::fgseaMultilevel()` and MSigDB v7.5.1 gene
 #'   sets on the TCGA results of Vitting-Seerup K, Sandelin A. The Landscape
 #'   of Isoform Switches in Human Cancers. Mol Cancer Res. 2017;15(9):1206-1220.
@@ -41,13 +45,23 @@
 #' symbols of that gene set.
 #'
 #' @format A named list of 196 character vectors of human gene symbols.
+#' @details The data are a fixed snapshot: the list of genes tested in the
+#'   enrichment analysis was not kept, so the restriction cannot be redone
+#'   from public inputs. `inst/scripts/make-exampleGeneSets.R` rebuilds the
+#'   gene sets from MSigDB v7.5.1 restricted to the genes of the snapshot.
+#'
+#'   **License.** MSigDB v7.5.1 gene sets are distributed under the Creative
+#'   Commons Attribution 4.0 International license (CC BY 4.0), except some
+#'   collections with further restrictions (KEGG, BioCarta and AAAS/STKE).
+#'   None of those are included: KEGG gene sets were removed, and the example
+#'   has no BioCarta or STKE gene sets. See
+#'   <https://www.gsea-msigdb.org/gsea/msigdb_license_terms.jsp>.
 #' @source Human gene sets from the Molecular Signatures Database (MSigDB)
 #'   v7.5.1 (R package msigdbr 7.5.1): the Hallmark collection, the C2 curated
 #'   collection (chemical and genetic perturbations, Reactome and
 #'   WikiPathways) and the C5 Gene Ontology collection. Each gene set is
 #'   restricted to the genes tested in the enrichment analysis of
-#'   `exampleEnrichment`. KEGG gene sets are left out because of their
-#'   license. See `inst/scripts/make-exampleGeneSets.R`.
+#'   `exampleEnrichment`. See `inst/scripts/make-exampleGeneSets.R`.
 #'   <https://www.gsea-msigdb.org/gsea/msigdb>
 "exampleGeneSets"
 

@@ -154,6 +154,7 @@ plotProportions <- function(
 #' @param sources Character vector of source names.
 #' @return A named character vector of colors.
 #' @keywords internal
+#' @noRd
 sourceColors <- function(sources) {
     sourceLevels <- sort(unique(as.character(sources)))
     n <- length(sourceLevels)

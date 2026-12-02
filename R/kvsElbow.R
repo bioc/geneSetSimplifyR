@@ -15,6 +15,7 @@
 #' @return A list with element `elbow_cutoff`: the index of the last LSI
 #'   component to use (at least 2).
 #' @keywords internal
+#' @noRd
 kvsElbow <- function(variance) {
     if (is.unsorted(-variance)) {
         stop("'variance' should be sorted in decreasing order")

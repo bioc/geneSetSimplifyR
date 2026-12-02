@@ -209,6 +209,7 @@ plotHeatmap <- function(
 #' @param toBold Names to show in bold.
 #' @return An expression vector usable as pheatmap labels.
 #' @keywords internal
+#' @noRd
 boldNames <- function(names, toBold) {
     labels <- lapply(names, function(name) {
         if (name %in% toBold) {

@@ -13,8 +13,7 @@ v7.5.1 (R package msigdbr 7.5.1): the Hallmark collection, the C2 curated
 collection (chemical and genetic perturbations, Reactome and
 WikiPathways) and the C5 Gene Ontology collection. Each gene set is
 restricted to the genes tested in the enrichment analysis of
-\code{exampleEnrichment}. KEGG gene sets are left out because of their
-license. See \code{inst/scripts/make-exampleGeneSets.R}.
+\code{exampleEnrichment}. See \code{inst/scripts/make-exampleGeneSets.R}.
 \url{https://www.gsea-msigdb.org/gsea/msigdb}
 }
 \usage{
@@ -24,5 +23,18 @@ exampleGeneSets
 The 196 gene sets that are significant in \code{exampleEnrichment}, as a named
 list where the names are the gene-set names and each element holds the gene
 symbols of that gene set.
+}
+\details{
+The data are a fixed snapshot: the list of genes tested in the
+enrichment analysis was not kept, so the restriction cannot be redone
+from public inputs. \code{inst/scripts/make-exampleGeneSets.R} rebuilds the
+gene sets from MSigDB v7.5.1 restricted to the genes of the snapshot.
+
+\strong{License.} MSigDB v7.5.1 gene sets are distributed under the Creative
+Commons Attribution 4.0 International license (CC BY 4.0), except some
+collections with further restrictions (KEGG, BioCarta and AAAS/STKE).
+None of those are included: KEGG gene sets were removed, and the example
+has no BioCarta or STKE gene sets. See
+\url{https://www.gsea-msigdb.org/gsea/msigdb_license_terms.jsp}.
 }
 \keyword{datasets}

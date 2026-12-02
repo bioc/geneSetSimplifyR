@@ -11,6 +11,7 @@
 #' @param x A factor or vector of cluster ids.
 #' @return A factor with levels `0, 1, ..., k - 1`.
 #' @keywords internal
+#' @noRd
 numericClusterFactor <- function(x) {
     x <- as.character(x)
     asNumber <- suppressWarnings(as.numeric(x))
@@ -51,6 +52,7 @@ numericClusterFactor <- function(x) {
 #' @param removeClusterId Logical. Drop the `"<id>: "` prefix from the labels.
 #' @return Character vector of labels, one per element of `clusterIds`.
 #' @keywords internal
+#' @noRd
 alignedClusterLabels <- function(
     x,
     resolutionColumn,
@@ -99,6 +101,7 @@ alignedClusterLabels <- function(
 #' @param from,to Character vectors of equal length.
 #' @return The relabeled factor.
 #' @keywords internal
+#' @noRd
 relabelFactor <- function(x, from, to) {
     if (!is.factor(x)) {
         x <- factor(x)
@@ -115,6 +118,7 @@ relabelFactor <- function(x, from, to) {
 #' @param resolution A single resolution, numeric or coercible to numeric.
 #' @return The name of the matching column, e.g. `"GSEA_snn_res.1.1"`.
 #' @keywords internal
+#' @noRd
 resolutionColumnName <- function(resolution) {
     paste0("GSEA_snn_res.", as.character(as.numeric(resolution)))
 }
@@ -124,6 +128,7 @@ resolutionColumnName <- function(resolution) {
 #' @param x A clustered 'gsList' object.
 #' @return Character vector of `GSEA_snn_res.<res>` column names.
 #' @keywords internal
+#' @noRd
 availableResolutionColumns <- function(x) {
     grep(
         "^GSEA_snn_res\\.",
@@ -143,6 +148,7 @@ availableResolutionColumns <- function(x) {
 #' @param resolution `NULL` or a single resolution that was clustered.
 #' @return The name of the resolution column, e.g. `"GSEA_snn_res.1.1"`.
 #' @keywords internal
+#' @noRd
 resolveResolutionColumn <- function(x, resolution = NULL) {
     available <- availableResolutionColumns(x)
 
@@ -177,6 +183,7 @@ resolveResolutionColumn <- function(x, resolution = NULL) {
 #' @param needLabels Whether labels from `labelClusters()` are required.
 #' @return `invisible(TRUE)`; errors otherwise.
 #' @keywords internal
+#' @noRd
 checkGsList <- function(x, needLabels = TRUE) {
     if (!inherits(x, "gsList")) {
         stop("'x' should be a gsList object.")
@@ -211,6 +218,7 @@ checkGsList <- function(x, needLabels = TRUE) {
 #' @param removeClusterId Logical. Drop the `"<id>: "` prefix from the labels.
 #' @return The 'gsList' object with updated identities.
 #' @keywords internal
+#' @noRd
 changeUsedResolution <- function(
     x,
     resolution = NULL,
@@ -251,6 +259,7 @@ changeUsedResolution <- function(
 #' @param removeClusterId Logical. Whether the plot drops the `"<id>: "` prefix.
 #' @return Character vector of cluster names (empty when nothing to highlight).
 #' @keywords internal
+#' @noRd
 highlightedClusterNames <- function(
     x,
     resolution,
@@ -372,6 +381,7 @@ extractResolution <- function(
 #'   plot, e.g. `'enrichment_score'`.
 #' @return A single column name.
 #' @keywords internal
+#' @noRd
 validatePlotFrom <- function(x, plotFrom) {
     if (!is.character(plotFrom) || !length(plotFrom) || anyNA(plotFrom)) {
         stop(
@@ -422,6 +432,7 @@ validatePlotFrom <- function(x, plotFrom) {
 #' @return `NA_character_` if the column can be plotted, otherwise a one-line
 #'   description of the problem.
 #' @keywords internal
+#' @noRd
 plotFromProblem <- function(enrichmentDF, column) {
     if (! column %in% colnames(enrichmentDF)) {
         return("not found in the 'enrichmentScore' slot.")
@@ -446,6 +457,7 @@ plotFromProblem <- function(enrichmentDF, column) {
 #' @return A single string, e.g. `"'pval', 'padj'"`. Returns `"none"` for an
 #'   empty vector so error messages stay readable.
 #' @keywords internal
+#' @noRd
 quoteAndCollapse <- function(x) {
     if (!length(x)) {
         return('none')
@@ -473,6 +485,7 @@ quoteAndCollapse <- function(x) {
 #'   and `genesets` (the number of gene sets in the cluster and source,
 #'   including gene sets without a value), arranged by cluster.
 #' @keywords internal
+#' @noRd
 summarizeEnrichment <- function(
     x,
     resolution = NULL,
@@ -532,6 +545,7 @@ summarizeEnrichment <- function(
 #' @param summaryFun Function to apply, e.g. `mean`.
 #' @return A single number, or `NA_real_` if `x` holds no non-NA value.
 #' @keywords internal
+#' @noRd
 summarizeScores <- function(x, summaryFun) {
     x <- x[!is.na(x)]
 
@@ -552,6 +566,7 @@ summarizeScores <- function(x, summaryFun) {
 #'   says what is actually plotted.
 #' @return A single string.
 #' @keywords internal
+#' @noRd
 enrichmentSummaryLabel <- function(
     summaryStat = 'mean',
     scoreColumn = 'enrichment_score'

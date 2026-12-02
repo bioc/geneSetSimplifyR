@@ -8,9 +8,15 @@
 ## https://doi.org/10.1158/1541-7786.MCR-16-0459. KEGG gene sets are left out
 ## because the KEGG license does not allow their redistribution.
 ##
-## The list of tested genes was not kept. The genes of the shipped gene sets
-## are exactly the tested genes in those gene sets, so restricting the MSigDB
-## gene sets to them gives the same result.
+## The shipped data are a FIXED SNAPSHOT: the list of tested genes was not
+## kept, so the restriction cannot be redone from public inputs. The genes of
+## the shipped gene sets are exactly the tested genes in those gene sets, so
+## this script rebuilds the gene sets from MSigDB v7.5.1 restricted to the
+## genes of the snapshot, and gives the same result.
+##
+## MSigDB v7.5.1 gene sets are under CC BY 4.0, except KEGG, BioCarta and
+## AAAS/STKE gene sets, which have further restrictions; none of those are
+## included (https://www.gsea-msigdb.org/gsea/msigdb_license_terms.jsp).
 ##
 ## Needs msigdbr 7.5.1 (CRAN archive), the last version with MSigDB v7.5.1.
 ## Run from the root of the package source:

@@ -249,6 +249,7 @@ plotClusterLabels <- function(
 #' @param x A labeled 'gsList' object.
 #' @return A list with `removeFirstWord` and `stopWords`.
 #' @keywords internal
+#' @noRd
 labelingSettings <- function(x) {
     meta <- x@metadata
     list(

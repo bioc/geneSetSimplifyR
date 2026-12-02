@@ -32,4 +32,10 @@ for differentially expressed genes ("Expression") and differentially
 spliced genes ("Splicing"). Only gene sets with an adjusted p-value below
 0.05 are included, a subset of 196 gene sets.
 }
+\details{
+The data are a fixed snapshot. The fgsea results they were taken
+from are not public, so they cannot be regenerated from public inputs;
+\code{inst/scripts/make-exampleEnrichment.R} documents how they were made and
+checks the snapshot against those results.
+}
 \keyword{datasets}

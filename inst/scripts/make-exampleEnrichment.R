@@ -12,14 +12,19 @@
 ## The example keeps the results with padj < 0.05 for the gene sets in
 ## 'exampleGeneSets' (205 gene set/source pairs, 196 gene sets).
 ##
-## Input (not shipped with the package): 20_1_tcga_paired_fgsea.Rdata with the
-## fgsea results 'tcgaDgeFsc' and 'tcgaDguFsc', lists by cancer type, for the
-## TCGA results of Vitting-Seerup & Sandelin (2017),
+## The shipped data are a FIXED SNAPSHOT. The input below is not public, so
+## the data cannot be regenerated from public inputs; this script documents
+## how they were made, adds the p-values to the snapshot and checks it against
+## the fgsea results.
+##
+## Input (not shipped with the package, not public):
+## 20_1_tcga_paired_fgsea.Rdata with the fgsea results 'tcgaDgeFsc' and
+## 'tcgaDguFsc', lists by cancer type, for the TCGA results of
+## Vitting-Seerup & Sandelin (2017),
 ## https://doi.org/10.1158/1541-7786.MCR-16-0459.
 ##
-## The row order of the shipped file is kept because it affects the clustering
-## of the example; the enrichment scores are fgsea's NES and are checked
-## against the fgsea results.
+## The enrichment scores are fgsea's NES and are checked against the fgsea
+## results. The row order does not matter: initializeList() sorts the input.
 ##
 ## Run from the root of the package source, after make-exampleGeneSets.R:
 ##   Rscript inst/scripts/make-exampleEnrichment.R \
