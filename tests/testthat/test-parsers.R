@@ -53,3 +53,61 @@ test_that("getGeneSets returns Entrez ids", {
     expect_type(sets[[1]], "character")
     expect_true(all(grepl("^[0-9]+$", sets[[1]])))
 })
+
+test_that("clusterProfiler results are parsed with their term names", {
+    skip_if_not_installed("clusterProfiler")
+    sets <- exampleGeneSets
+    ids <- sprintf("SET:%03d", seq_along(sets))
+    term2gene <- data.frame(
+        term = rep(ids, lengths(sets)),
+        gene = unlist(sets, use.names = FALSE)
+    )
+    term2name <- data.frame(term = ids, name = names(sets))
+
+    genes <- unique(unlist(sets[1:10]))
+    ora <- suppressMessages(clusterProfiler::enricher(
+        genes, TERM2GENE = term2gene, TERM2NAME = term2name,
+        minGSSize = 5, maxGSSize = 5000
+    ))
+    parsed <- parseClusterProfiler(ora, cutoff = 0.05, source = "ORA")
+    df <- parsed$geneSetsDF
+    expect_true(all(df$padj < 0.05))
+    expect_equal(df$description, names(sets)[match(df$pathway, ids)])
+    expect_equal(names(parsed$geneSets), df$pathway)
+    expect_setequal(parsed$geneSets[[1]], intersect(
+        sets[[match(df$pathway[1], ids)]], ora@universe
+    ))
+    full <- ora@result[match(df$pathway, ora@result$ID), ]
+    expect_equal(
+        df$enrichment_score,
+        log2(ratioValue(full$GeneRatio) / ratioValue(full$BgRatio))
+    )
+    expect_equal(unique(df$source), "ORA")
+
+    g <- initializeList(parsed$geneSets, df, verbose = FALSE)
+    expect_equal(
+        unname(geneSetLabelText(g)[df$pathway]),
+        df$description
+    )
+
+    ranks <- sort(stats::setNames(
+        seq(3, -3, length.out = length(unique(term2gene$gene))),
+        unique(term2gene$gene)
+    ), decreasing = TRUE)
+    gsea <- suppressWarnings(suppressMessages(clusterProfiler::GSEA(
+        ranks, TERM2GENE = term2gene, TERM2NAME = term2name,
+        minGSSize = 5, maxGSSize = 5000, pvalueCutoff = 1, seed = TRUE,
+        verbose = FALSE
+    )))
+    parsedGsea <- parseClusterProfiler(gsea, cutoff = 1)
+    expect_equal(
+        parsedGsea$geneSetsDF$enrichment_score,
+        gsea@result$NES[match(parsedGsea$geneSetsDF$pathway, gsea@result$ID)]
+    )
+
+    expect_error(parseClusterProfiler(data.frame()), "enrichResult")
+    expect_error(parseClusterProfiler(ora, cutoff = 2), "cutoff")
+    nothing <- ora
+    nothing@result$p.adjust <- 1
+    expect_error(parseClusterProfiler(nothing), "No terms")
+})

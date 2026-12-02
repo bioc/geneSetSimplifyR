@@ -64,6 +64,7 @@ Imports:
 Suggests:
     BiocStyle,
     cluster,
+    clusterProfiler,
     GSEABase,
     knitr,
     msigdbr (>= 10.0.0),

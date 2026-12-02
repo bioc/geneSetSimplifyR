@@ -50,16 +50,16 @@ fgseaRes <- data.frame(
 )
 parsed <- parseFgsea(
     fgseaResult = fgseaRes,
-    geneSets    = exampleGeneSets,
-    cutoff      = 0.05,
-    source      = "treatmentA"
+    geneSets = exampleGeneSets,
+    cutoff = 0.05,
+    source = "treatmentA"
 )
 head(parsed$geneSetsDF)
 gss <- geneSetSimplifyR(
     geneSets = parsed$geneSets,
-    geneSetsDF   = parsed$geneSetsDF,
-    resolution   = 1.1,
-    verbose      = FALSE
+    geneSetsDF = parsed$geneSetsDF,
+    resolution = 1.1,
+    verbose = FALSE
 )
 
 }

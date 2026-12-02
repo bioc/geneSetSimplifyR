@@ -42,11 +42,24 @@ Useful in two situations:
 \itemize{
 \item Inspecting the gene members of specific pathways (e.g. the top
 pathways from a cluster after running the workflow).
-\item Building a list of gene sets (\code{geneSets}) from scratch without going through
-\code{pairedGSEA::prepare_msigdb()}.
+\item Building a list of gene sets (\code{geneSets}) from scratch without
+going through \code{pairedGSEA::prepare_msigdb()}.
 }
+}
+\details{
+Since version 10, msigdbr no longer ships the MSigDB data.
+msigdbr 10.0.x needs the data package \code{msigdbdf}, which is not on CRAN
+or Bioconductor; install it with
+\code{install.packages("msigdbdf", repos = "https://igordot.r-universe.dev")}.
+Later versions (2025 releases onwards) download the data from Zenodo
+the first time they are used and keep it in a local cache, so they need
+an internet connection once. Alternatively, the Bioconductor package
+\code{msigdb} provides the MSigDB gene sets through ExperimentHub as a
+\code{GSEABase::GeneSetCollection}, which \code{\link[=initializeList]{initializeList()}} accepts directly.
 }
 \examples{
+# Not run during checks: msigdbr needs to download the MSigDB data (or the
+# msigdbdf package) the first time it is used
 \donttest{
 if (requireNamespace("msigdbr", quietly = TRUE)) {
     # Hallmark gene sets (gene symbols)

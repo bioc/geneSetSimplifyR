@@ -602,8 +602,8 @@ parsed <- parseFgsea(oraRes, examplePathways, cutoff=0.05)
 
 oraGsList <- geneSetSimplifyR(
     geneSets = parsed$geneSets,
-    geneSetsDF   = parsed$geneSetsDF,
-    verbose      = FALSE,
+    geneSetsDF = parsed$geneSetsDF,
+    verbose = FALSE,
     removeFirstWord = TRUE # the names start with an id, e.g. 5990980_Cell_Cycle
 )
 oraGsList

@@ -42,27 +42,27 @@
 #'     enrichment_score_paired = 0
 #' )
 #' parsed <- parsePairedGSEA(
-#'     oraResult       = oraResult,
-#'     geneSets        = exampleGeneSets,
-#'     cutoffExp      = 0.05,
+#'     oraResult = oraResult,
+#'     geneSets = exampleGeneSets,
+#'     cutoffExp = 0.05,
 #'     cutoffSplicing = 0.05,
-#'     cutoffPaired   = NULL
+#'     cutoffPaired = NULL
 #' )
 #' table(parsed$geneSetsDF$source)
 #' gss <- geneSetSimplifyR(
 #'     geneSets = parsed$geneSets,
-#'     geneSetsDF   = parsed$geneSetsDF,
-#'     resolution   = 1.1,
-#'     verbose      = FALSE
+#'     geneSetsDF = parsed$geneSetsDF,
+#'     resolution = 1.1,
+#'     verbose = FALSE
 #' )
 #'
 #' @export
 parsePairedGSEA <- function(
     oraResult,
     geneSets,
-    cutoffExp      = 0.05,
+    cutoffExp = 0.05,
     cutoffSplicing = 0.05,
-    cutoffPaired   = 0.05
+    cutoffPaired = 0.05
     ) {
     if (missing(oraResult) || is.null(oraResult)) {
         stop("'oraResult' is required.")
@@ -149,30 +149,7 @@ parsePairedGSEA <- function(
     geneSetsDF <- do.call(rbind, longRows)
     rownames(geneSetsDF) <- NULL
 
-    # Drop pathways not in geneSets (warn the user once with a sample)
-    uniquePaths   <- unique(geneSetsDF$pathway)
-    missingPaths  <- setdiff(uniquePaths, names(geneSets))
-    if (length(missingPaths)) {
-        warning(
-            length(missingPaths),
-            " pathway(s) in oraResult are not in 'geneSets' and will be ",
-            "dropped (first 5: ", toString(utils::head(missingPaths, 5)), ").",
-            call. = FALSE
-        )
-        geneSetsDF  <- geneSetsDF[
-            geneSetsDF$pathway %in% names(geneSets), , drop = FALSE
-        ]
-        uniquePaths <- unique(geneSetsDF$pathway)
-    }
-
-    if (!length(uniquePaths)) {
-        stop("After dropping pathways not in 'geneSets', no pathways remain.")
-    }
-
-    list(
-        geneSets = geneSets[uniquePaths],
-        geneSetsDF   = geneSetsDF
-    )
+    keepKnownPathways(geneSetsDF, geneSets, "oraResult")
 }
 
 
@@ -216,16 +193,16 @@ parsePairedGSEA <- function(
 #' )
 #' parsed <- parseFgsea(
 #'     fgseaResult = fgseaRes,
-#'     geneSets    = exampleGeneSets,
-#'     cutoff      = 0.05,
-#'     source      = "treatmentA"
+#'     geneSets = exampleGeneSets,
+#'     cutoff = 0.05,
+#'     source = "treatmentA"
 #' )
 #' head(parsed$geneSetsDF)
 #' gss <- geneSetSimplifyR(
 #'     geneSets = parsed$geneSets,
-#'     geneSetsDF   = parsed$geneSetsDF,
-#'     resolution   = 1.1,
-#'     verbose      = FALSE
+#'     geneSetsDF = parsed$geneSetsDF,
+#'     resolution = 1.1,
+#'     verbose = FALSE
 #' )
 #'
 #' @export
@@ -250,14 +227,7 @@ parseFgsea <- function(
             "vector of gene IDs)."
         )
     }
-    if (!is.numeric(cutoff) || length(cutoff) != 1 || cutoff <= 0 ||
-        cutoff > 1) {
-        stop(sprintf("'cutoff' must be a single number in (0, 1] (got: %s).",
-            toString(cutoff)))
-    }
-    if (!is.character(source) || length(source) != 1 || !nzchar(source)) {
-        stop("'source' must be a single non-empty character string.")
-    }
+    checkParserArguments(cutoff, source)
 
     df <- as.data.frame(fgseaResult, stringsAsFactors = FALSE)
 
@@ -290,17 +260,164 @@ parseFgsea <- function(
     }
     geneSetsDF$padj <- df$padj[keep]
 
-    # Drop pathways not in geneSets (warn once with a sample)
-    uniquePaths  <- unique(geneSetsDF$pathway)
+    keepKnownPathways(geneSetsDF, geneSets, "fgseaResult")
+}
+
+#' Parse clusterProfiler results into geneSetSimplifyR input
+#'
+#' @description Converts the result of a `clusterProfiler` or `DOSE`
+#'   enrichment analysis into the two inputs `geneSetSimplifyR()` needs:
+#'   `geneSets` and `geneSetsDF`. Over-representation results
+#'   (`enrichResult`, e.g. from `clusterProfiler::enrichGO()`,
+#'   `clusterProfiler::enricher()` or `clusterProfiler::enrichKEGG()`) and
+#'   gene-set enrichment results (`gseaResult`, e.g. from
+#'   `clusterProfiler::gseGO()` or `clusterProfiler::GSEA()`) are supported.
+#'   The term ids (`ID`) are the gene-set names, and the term names
+#'   (`Description`) go into the `description` column, which is used for the
+#'   cluster labels (see [initializeList()]). To combine several analyses,
+#'   call this function once per result with a distinct `source` and
+#'   `rbind()` the `geneSetsDF`s.
+#'
+#' @param result An `enrichResult` or `gseaResult` object. All tested terms
+#'   are read (its `result` slot), not only the ones that passed the cutoffs
+#'   of the enrichment function.
+#' @param cutoff Adjusted p-value (`p.adjust`) threshold for keeping terms.
+#'   Default 0.05.
+#' @param source Label written to the `source` column of `geneSetsDF`. Default
+#'   `"clusterProfiler"`.
+#'
+#' @return A list with:
+#'   \describe{
+#'     \item{`geneSets`}{The genes of each term passing the cutoff (the
+#'       `geneSets` slot of `result`), named by term id.}
+#'     \item{`geneSetsDF`}{A data frame with `source`, `pathway` (term id),
+#'       `description` (term name), `enrichment_score`, `pval` and `padj`.
+#'       The enrichment score is the normalized enrichment score (`NES`) for a
+#'       `gseaResult`, and `log2` of the fold enrichment (`GeneRatio /
+#'       BgRatio`) for an `enrichResult`.}
+#'   }
+#'
+#' @examples
+#' if (requireNamespace("clusterProfiler", quietly = TRUE)) {
+#'     data(exampleGeneSets)
+#'     # Gene sets keyed by ids, as for GO or Reactome
+#'     ids <- sprintf("SET:%03d", seq_along(exampleGeneSets))
+#'     term2gene <- data.frame(
+#'         term = rep(ids, lengths(exampleGeneSets)),
+#'         gene = unlist(exampleGeneSets, use.names = FALSE)
+#'     )
+#'     term2name <- data.frame(term = ids, name = names(exampleGeneSets))
+#'     # Over-representation of the genes of the first ten gene sets
+#'     genes <- unique(unlist(exampleGeneSets[1:10]))
+#'     ora <- clusterProfiler::enricher(
+#'         genes, TERM2GENE = term2gene, TERM2NAME = term2name,
+#'         minGSSize = 5, maxGSSize = 2000
+#'     )
+#'     parsed <- parseClusterProfiler(ora, cutoff = 0.05, source = "ORA")
+#'     head(parsed$geneSetsDF)
+#' }
+#'
+#' @export
+parseClusterProfiler <- function(
+    result,
+    cutoff = 0.05,
+    source = "clusterProfiler"
+    ) {
+    isOra <- methods::is(result, "enrichResult")
+    if (!isOra && !methods::is(result, "gseaResult")) {
+        stop(
+            "'result' should be an 'enrichResult' or 'gseaResult' object, ",
+            "e.g. from clusterProfiler::enrichGO() or clusterProfiler::gseGO()."
+        )
+    }
+    checkParserArguments(cutoff, source)
+
+    df <- as.data.frame(methods::slot(result, "result"),
+        stringsAsFactors = FALSE)
+    requiredCols <- c("ID", "Description", "pvalue", "p.adjust",
+        if (isOra) c("GeneRatio", "BgRatio") else "NES")
+    missingCols <- setdiff(requiredCols, colnames(df))
+    if (length(missingCols)) {
+        stop(
+            "The result table of 'result' is missing column(s): ",
+            toString(missingCols), "."
+        )
+    }
+
+    keep <- !is.na(df$p.adjust) & df$p.adjust < cutoff
+    if (!any(keep)) {
+        stop(sprintf("No terms passed the cutoff (p.adjust < %s).", cutoff))
+    }
+    df <- df[keep, , drop = FALSE]
+
+    enrichmentScore <- if (isOra) {
+        log2(ratioValue(df$GeneRatio) / ratioValue(df$BgRatio))
+    } else {
+        df$NES
+    }
+
+    geneSetsDF <- data.frame(
+        source = source,
+        pathway = as.character(df$ID),
+        description = as.character(df$Description),
+        enrichment_score = enrichmentScore,
+        pval = df$pvalue,
+        padj = df$p.adjust,
+        stringsAsFactors = FALSE
+    )
+
+    keepKnownPathways(
+        geneSetsDF, methods::slot(result, "geneSets"), "result"
+    )
+}
+
+#' Value of ratios written as "k/n"
+#' @keywords internal
+#' @noRd
+ratioValue <- function(ratio) {
+    parts <- strsplit(as.character(ratio), "/", fixed = TRUE)
+    vapply(parts, function(p) as.numeric(p[1]) / as.numeric(p[2]), numeric(1))
+}
+
+#' Check the cutoff and source arguments of the parsers
+#' @keywords internal
+#' @noRd
+checkParserArguments <- function(cutoff, source) {
+    if (!is.numeric(cutoff) || length(cutoff) != 1 || is.na(cutoff) ||
+        cutoff <= 0 || cutoff > 1) {
+        stop(sprintf("'cutoff' must be a single number in (0, 1] (got: %s).",
+            toString(cutoff)))
+    }
+    if (!is.character(source) || length(source) != 1 || is.na(source) ||
+        !nzchar(source)) {
+        stop("'source' must be a single non-empty character string.")
+    }
+    invisible(TRUE)
+}
+
+#' Keep the pathways that have gene sets
+#'
+#' Drops (with one warning) the pathways of the parsed table that are not in
+#' `geneSets`.
+#'
+#' @param geneSetsDF Parsed enrichment table.
+#' @param geneSets Named list of gene sets.
+#' @param resultName Name of the parsed argument, for the messages.
+#' @return The list returned by the parsers.
+#' @keywords internal
+#' @noRd
+keepKnownPathways <- function(geneSetsDF, geneSets, resultName) {
+    uniquePaths <- unique(geneSetsDF$pathway)
     missingPaths <- setdiff(uniquePaths, names(geneSets))
     if (length(missingPaths)) {
         warning(
             length(missingPaths),
-            " pathway(s) in fgseaResult are not in 'geneSets' and will be ",
-            "dropped (first 5: ", toString(utils::head(missingPaths, 5)), ").",
+            " pathway(s) in ", resultName, " are not in 'geneSets' and will ",
+            "be dropped (first 5: ", toString(utils::head(missingPaths, 5)),
+            ").",
             call. = FALSE
         )
-        geneSetsDF  <- geneSetsDF[
+        geneSetsDF <- geneSetsDF[
             geneSetsDF$pathway %in% names(geneSets), , drop = FALSE
         ]
         uniquePaths <- unique(geneSetsDF$pathway)
@@ -312,6 +429,6 @@ parseFgsea <- function(
 
     list(
         geneSets = geneSets[uniquePaths],
-        geneSetsDF   = geneSetsDF
+        geneSetsDF = geneSetsDF
     )
 }

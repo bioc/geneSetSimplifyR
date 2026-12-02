@@ -61,18 +61,18 @@ oraResult <- data.frame(
     enrichment_score_paired = 0
 )
 parsed <- parsePairedGSEA(
-    oraResult       = oraResult,
-    geneSets        = exampleGeneSets,
-    cutoffExp      = 0.05,
+    oraResult = oraResult,
+    geneSets = exampleGeneSets,
+    cutoffExp = 0.05,
     cutoffSplicing = 0.05,
-    cutoffPaired   = NULL
+    cutoffPaired = NULL
 )
 table(parsed$geneSetsDF$source)
 gss <- geneSetSimplifyR(
     geneSets = parsed$geneSets,
-    geneSetsDF   = parsed$geneSetsDF,
-    resolution   = 1.1,
-    verbose      = FALSE
+    geneSetsDF = parsed$geneSetsDF,
+    resolution = 1.1,
+    verbose = FALSE
 )
 
 }

@@ -636,9 +636,19 @@ boldLabels <- function(labels, labelsToBold) {
 #'   \itemize{
 #'     \item Inspecting the gene members of specific pathways (e.g. the top
 #'       pathways from a cluster after running the workflow).
-#'     \item Building a list of gene sets (`geneSets`) from scratch without going through
-#'       `pairedGSEA::prepare_msigdb()`.
+#'     \item Building a list of gene sets (`geneSets`) from scratch without
+#'       going through `pairedGSEA::prepare_msigdb()`.
 #'   }
+#'
+#' @details Since version 10, msigdbr no longer ships the MSigDB data.
+#'   msigdbr 10.0.x needs the data package `msigdbdf`, which is not on CRAN
+#'   or Bioconductor; install it with
+#'   `install.packages("msigdbdf", repos = "https://igordot.r-universe.dev")`.
+#'   Later versions (2025 releases onwards) download the data from Zenodo
+#'   the first time they are used and keep it in a local cache, so they need
+#'   an internet connection once. Alternatively, the Bioconductor package
+#'   `msigdb` provides the MSigDB gene sets through ExperimentHub as a
+#'   `GSEABase::GeneSetCollection`, which [initializeList()] accepts directly.
 #'
 #' @param pathwayNames Character vector of MSigDB pathway names
 #'   (i.e. `gs_name` values). If `NULL` (default), all pathways in the
@@ -656,6 +666,8 @@ boldLabels <- function(labels, labelsToBold) {
 #'   for a pathway. Names are pathway names (`gs_name`).
 #'
 #' @examples
+#' # Not run during checks: msigdbr needs to download the MSigDB data (or the
+#' # msigdbdf package) the first time it is used
 #' \donttest{
 #' if (requireNamespace("msigdbr", quietly = TRUE)) {
 #'     # Hallmark gene sets (gene symbols)
@@ -674,24 +686,37 @@ boldLabels <- function(labels, labelsToBold) {
 #' @export
 getGeneSets <- function(
     pathwayNames = NULL,
-    species       = "Homo sapiens",
-    collection    = "C5",
+    species = "Homo sapiens",
+    collection = "C5",
     subcollection = NULL,
-    geneIdType  = c("ensembl_gene", "gene_symbol", "entrez_gene")
+    geneIdType = c("ensembl_gene", "gene_symbol", "entrez_gene")
     ) {
     geneIdType <- match.arg(geneIdType)
 
     if (!requireNamespace("msigdbr", quietly = TRUE)) {
         stop(
             "Package 'msigdbr' is required for getGeneSets(). Install it with ",
-            "install.packages(\"msigdbr\")."
+            "install.packages(\"msigdbr\"); msigdbr 10.0.x also needs the ",
+            "data package 'msigdbdf' (see ?getGeneSets)."
         )
     }
 
-    tib <- msigdbr::msigdbr(
-        species       = species,
-        collection    = collection,
-        subcollection = subcollection
+    tib <- tryCatch(
+        msigdbr::msigdbr(
+            species = species,
+            collection = collection,
+            subcollection = subcollection
+        ),
+        error = function(e) {
+            stop(
+                "msigdbr::msigdbr() failed: ", conditionMessage(e),
+                "\nmsigdbr 10.0.x needs the data package 'msigdbdf' ",
+                "(install.packages(\"msigdbdf\", repos = ",
+                "\"https://igordot.r-universe.dev\")), and later versions ",
+                "download the data on first use. See ?getGeneSets.",
+                call. = FALSE
+            )
+        }
     )
 
     if (!nrow(tib)) {
