@@ -18,7 +18,9 @@ knitr::opts_chunk$set(
     comment = "#>",
     warning = FALSE,
     message = TRUE,
-    out.width = "75%",
+    out.width = "100%",
+    fig.width = 7,
+    fig.height = 5,
     fig.align = "center"
 )
 ```
@@ -96,13 +98,6 @@ if (!requireNamespace("BiocManager", quietly = TRUE)) {
 BiocManager::install("geneSetSimplifyR")
 ```
 
-The development version can be installed from GitHub:
-
-```{r installation-devel, eval=FALSE}
-BiocManager::install("remotes") # needed to install from GitHub
-BiocManager::install("IsoformAnalysisGroup/geneSetSimplifyR")
-```
-
 # geneSetSimplifyR workflow
 
 ## Overview
@@ -147,7 +142,8 @@ data("exampleEnrichment")
 
 Your own gene sets can be read from a GMT file with `fgsea::gmtPathways()`, or
 the path to the GMT file can be passed directly as `geneSets` to
-`geneSetSimplifyR()`.
+`geneSetSimplifyR()`. A `GSEABase::GeneSetCollection`, e.g. from the
+[msigdb](https://bioconductor.org/packages/msigdb/) package, is accepted too.
 
 Let's explore the data to see what it should look like
 
@@ -174,6 +170,12 @@ enrichment was done both for differentially expressed genes ("Expression") and
 differentially spliced genes ("Splicing"). The gene sets are from MSigDB
 v7.5.1.
 
+Cluster labels are made from the words of the gene-set names. If your gene sets
+are named by database ids (e.g. `GO:0006260`), add a *description* column with
+the term names (e.g. "DNA replication") to `geneSetsDF`: the labels are then
+made from the descriptions, while the ids stay the keys. An example is shown at
+the end of this vignette.
+
 With the data read we are now ready to use `geneSetSimplifyR`. The main
 functionalities are:
 
@@ -183,7 +185,7 @@ functionalities are:
 
 All functionality is wrapped into the *geneSetSimplifyR()* function:
 
-```{r geneSetSimplifyR}
+```{r geneSetSimplifyR, warning=TRUE}
 exampleGsList <- geneSetSimplifyR(
     geneSets = exampleGeneSets,
     geneSetsDF = exampleEnrichment,
@@ -219,6 +221,19 @@ The default *resolution* picked from the silhouette score can be inspected with:
 ```{r optimal cluster}
 extractResolution(exampleGsList)
 ```
+
+and all tested resolutions, with their number of clusters and silhouette
+scores, with `getResolutions()`:
+
+```{r resolutions}
+getResolutions(exampleGsList)
+```
+
+The silhouette score of a resolution is the mean of the per-cluster average
+silhouette widths, so every cluster counts equally (`silhouetteGeneSets` is the
+mean over all gene sets). Here the highest score is at the lowest resolution
+tested, so `geneSetSimplifyR()` warns that a lower resolution might score even
+higher; to check, add lower values to `resolution`.
 
 
 Note that the silhouette-based default is only a starting point — we strongly
@@ -262,7 +277,7 @@ most interesting (shown in bold).
 
 We can also visualize the gene-set clusters in a UMAP plot:
 
-```{r umap highlight}
+```{r umap highlight, fig.height=6}
 plotUMAP(
     exampleGsList,
     highlightClusterNo = c(0,1),
@@ -347,7 +362,7 @@ plotHeatmap(
 We can investigate how the clusters relate to one another using the per-cluster
 average dendrogram:
 
-```{r dendrogram, warning=FALSE}
+```{r dendrogram, warning=FALSE, fig.height=4}
 plotDendrogram(
     exampleGsList,
     removeClusterId = TRUE
@@ -385,7 +400,7 @@ determined by the resolution, is correct.
 This can naturally be followed up by e.g. a UMAP at a different resolution —
 here resolution 0.6:
 
-```{r umap new res}
+```{r umap new res, fig.height=6}
 plotUMAP(
     exampleGsList,
     resolution = 0.6,
@@ -417,13 +432,12 @@ optimizing the approach `geneSetSimplifyR` uses to extract informative labels
 for each cluster, it is not a perfect process. Therefore we have built
 functionality to both explore and change cluster labels.
 
-```{r plot labels, warning=FALSE, out.width="100%"}
+```{r plot labels, warning=FALSE, fig.width=10, fig.height=6}
 plotClusterLabels(
     exampleGsList,
     clusterNumber = 1,
     maxChar = 35 # shorten gene-set names to fit in vignette
-) +
-    theme_bw(base_size = 8) # make font smaller to fit in vignette
+)
 ```
 
 From which a LOT of summary info can be seen for this particular cluster:
@@ -515,10 +529,8 @@ p1 +
     ggtitle('New plot title')
 ```
 
-Such ggplot2 operations are *really* easy to google since ggplot2 has millions
-of users. So if you want to modify any plot in some way, just google that in
-conjunction with ggplot2 and you will find your answer (e.g. "ggplot2 change
-fill color").
+Any ggplot2 documentation or tutorial shows how to make other changes, e.g. to
+the fill colors:
 
 ```{r ggplot2 mod2}
 p1 +
@@ -535,6 +547,11 @@ enrichment-analysis tools into the `geneSets` + `geneSetsDF` pair
     the three blocks (`expression`, `splicing`, `paired`) is filtered by its own
     padj cutoff (`cutoffExp`, `cutoffSplicing`, `cutoffPaired`) and
     contributes its surviving pathways as a separate `source`.
+-   `parseClusterProfiler()` — parses an `enrichResult` or `gseaResult` from
+    [clusterProfiler](https://bioconductor.org/packages/clusterProfiler/)
+    (e.g. `enrichGO()`, `enricher()`, `gseGO()`, `GSEA()`). The term ids
+    become the gene-set names and the term names the *description* column,
+    so the clusters get readable labels.
 -   `parseFgsea()` — parses a single `fgsea::fgsea()` (GSEA) or `fgsea::fora()`
     (ORA) result; filters by a `padj` cutoff and labels rows with a
     user-supplied `source` string. To combine several analyses into one
@@ -547,13 +564,36 @@ enrichment-analysis tools into the `geneSets` + `geneSetsDF` pair
     `geneSets` from scratch or for inspecting the members of specific
     pathways after clustering.
 
-The two parsers return a list with two elements, `geneSets` and
-`geneSetsDF`, ready to pass straight into `geneSetSimplifyR()`. `getGeneSets()`
-returns a named list of gene sets that can be used as `geneSets`. The next
-section runs `parseFgsea()` on `fgsea` results.
+The parsers return a list with two elements, `geneSets` and `geneSetsDF`,
+ready to pass straight into `geneSetSimplifyR()`. `getGeneSets()` returns a
+named list of gene sets that can be used as `geneSets`. The next section runs
+`parseFgsea()` and `parseClusterProfiler()` on example results.
 
-See `?parsePairedGSEA`, `?parseFgsea`, and `?getGeneSets` for the full argument
-list.
+See `?parsePairedGSEA`, `?parseFgsea`, `?parseClusterProfiler` and
+`?getGeneSets` for the full argument list.
+
+## Using the results with other Bioconductor packages
+
+`geneSetSimplifyR` sits after the enrichment analysis in a Bioconductor
+workflow: its input comes from `fgsea`, `clusterProfiler`/`DOSE`, `GSEABase`
+gene-set collections or any table of gene sets, and its results can be taken
+out for further analysis:
+
+-   `extractTable()`: the cluster and label of every gene set, with the
+    enrichment results, e.g. to select the gene sets of a cluster for
+    `enrichplot` or for a supplementary table.
+-   `getResolutions()` and `silhouetteScores()`: the number of clusters and
+    silhouette scores of every resolution.
+-   `getEmbedding()`: the UMAP and LSI coordinates of the gene sets.
+-   `getMembership()`: the sparse gene x gene-set membership matrix.
+-   `getSNN()`: the shared nearest neighbor graph, which `snnToIgraph()` turns
+    into an `igraph` graph for network analysis.
+
+```{r accessors}
+head(getEmbedding(exampleGsList, "umap"), 3)
+snnGraph <- snnToIgraph(getSNN(exampleGsList))
+snnGraph
+```
 
 # How to do gene-set enrichment analysis/overrepresentation analysis
 
@@ -597,18 +637,58 @@ head(fgseaRes[order(padj), ])
 the same way.**
 Below, we use the ORA results to demonstrate this workflow.
 
-```{r fora downstream}
-parsed <- parseFgsea(oraRes, examplePathways, cutoff=0.05)
+The names of `examplePathways` combine a Reactome id and the pathway name
+(e.g. `5990980_Cell_Cycle`). To show how gene sets named by ids are handled, we
+name them by the id alone and give the pathway names as descriptions:
+
+```{r fora downstream, warning=TRUE}
+pathwayIds <- sub("_.*", "", names(examplePathways))
+pathwaysById <- setNames(examplePathways, pathwayIds)
+pathwayNames <- setNames(
+    gsub("_", " ", sub("^[0-9]+_", "", names(examplePathways))),
+    pathwayIds
+)
+oraById <- as.data.frame(oraRes)
+oraById$pathway <- sub("_.*", "", oraById$pathway)
+
+parsed <- parseFgsea(oraById, pathwaysById, cutoff = 0.05)
+parsed$geneSetsDF$description <- pathwayNames[parsed$geneSetsDF$pathway]
+head(parsed$geneSetsDF, 3)
 
 oraGsList <- geneSetSimplifyR(
     geneSets = parsed$geneSets,
     geneSetsDF = parsed$geneSetsDF,
-    verbose = FALSE,
-    removeFirstWord = TRUE # the names start with an id, e.g. 5990980_Cell_Cycle
+    verbose = FALSE
 )
 oraGsList
 plotEnrichments(oraGsList) # uses the -log10 p-values kept by parseFgsea()
 ```
+
+Without the *description* column the labels would be Reactome ids, and
+`labelClusters()` would warn about it.
+
+The same analysis can be run with `clusterProfiler`, whose results carry the
+term names; `parseClusterProfiler()` puts them in the *description* column:
+
+```{r clusterProfiler, eval=requireNamespace("clusterProfiler", quietly=TRUE)}
+term2gene <- data.frame(
+    term = rep(pathwayIds, lengths(examplePathways)),
+    gene = unlist(examplePathways, use.names = FALSE)
+)
+term2name <- data.frame(term = pathwayIds, name = pathwayNames)
+
+oraCp <- clusterProfiler::enricher(
+    sigGenes,
+    universe = names(exampleRanks),
+    TERM2GENE = term2gene,
+    TERM2NAME = term2name
+)
+parsedCp <- parseClusterProfiler(oraCp, cutoff = 0.05)
+head(parsedCp$geneSetsDF, 3)
+```
+
+`parsedCp$geneSets` and `parsedCp$geneSetsDF` are then passed to
+`geneSetSimplifyR()` as above (clustering needs more than 50 gene sets).
 
 # Session info
 
