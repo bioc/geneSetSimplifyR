@@ -173,3 +173,22 @@ test_that("the clusters do not depend on the input order", {
         g2@cluster@meta.data[, resCols]
     )
 })
+
+test_that("planted modules are recovered", {
+    # 10 modules of 20 gene sets; at resolution 0.1 two modules merge, as
+    # expected for so few gene sets
+    planted <- plantedModules()
+    g <- withoutEdgeWarning(clusterGeneSets(
+        initializeList(planted$sets, planted$df, verbose = FALSE),
+        resolution = c(0.3, 0.6, 1.1, 2.1, 3.1, 5.1),
+        verbose = FALSE
+    ))
+    module <- planted$df$module[match(colnames(g@cluster), planted$df$pathway)]
+    for (column in availableResolutionColumns(g)) {
+        clusters <- g@cluster@meta.data[[column]]
+        contingency <- table(clusters, module) > 0
+        # one module per cluster and one cluster per module
+        expect_true(all(rowSums(contingency) == 1), info = column)
+        expect_true(all(colSums(contingency) == 1), info = column)
+    }
+})

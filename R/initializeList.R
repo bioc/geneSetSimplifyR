@@ -6,7 +6,8 @@
 #' @param geneSets A list containing the gene sets to be analyzed. The name
 #'   of each element in the list should be a gene set and each element should
 #'   contain the genes belonging to that gene set. Alternatively, the path to a
-#'   GMT file with the gene sets (read with [fgsea::gmtPathways()]).
+#'   GMT file with the gene sets (read with [fgsea::gmtPathways()]), or a
+#'   `GSEABase::GeneSetCollection` (read with `GSEABase::geneIds()`).
 #' @param geneSetsDF Optional data.frame with gene sets and enrichment scores
 #'   that can be useful for downstream visualization (both for effect size and
 #'   direction and if multiple conditions are analyzed). Should have a column
@@ -25,13 +26,30 @@
 #'   respective source and corresponding enrichment_score. Each combination of
 #'   'pathway' and 'source' may appear only once. Any other numeric column is
 #'   kept and can be plotted via the 'plotFrom' argument of the plotting
-#'   functions. List columns (e.g. 'leadingEdge' from fgsea) are dropped. See
-#'   the vignette for examples.
+#'   functions. List columns (e.g. 'leadingEdge' from fgsea) are dropped.
+#'   Optionally have a column named 'description' with a readable name for
+#'   each gene set, used instead of the gene-set name to make the cluster
+#'   labels and in [plotClusterLabels()] (see Details). See the vignette for
+#'   examples.
 #' @param verbose a logic indicating whether to print progress statements.
 #'   Defaults to TRUE.
 #'
 #' @details Gene sets without any gene are removed with a warning. Missing gene
-#'   ids (`NA` or empty strings) are ignored.
+#'   ids (`NA` or empty strings) are ignored. Gene sets, genes and the rows of
+#'   `geneSetsDF` are sorted by name, so the results do not depend on their
+#'   order.
+#'
+#'   **Descriptions.** Cluster labels are made from the words of the gene-set
+#'   names, which does not work when the gene sets are named by database ids
+#'   (e.g. `GO:0006260`, as in the results of `clusterProfiler` or of
+#'   `fgsea::fora()` on GO). Give the term names (e.g. "DNA replication") in a
+#'   'description' column of `geneSetsDF` instead: they are used for the labels
+#'   while the ids stay the keys. Gene sets without a description (`NA` or
+#'   empty) use their name. A gene set should have one description (the same
+#'   in every source). Use term names, not the description field of a GMT
+#'   file, which is often a link or a description of an experiment: links are
+#'   refused, and long descriptions give a warning. [parseClusterProfiler()]
+#'   fills the column from the `Description` of `clusterProfiler` results.
 #'
 #' @return 'gsList' object with a gene sets dataframe and enrichment scores for
 #'   each gene set.
@@ -64,7 +82,16 @@ initializeList <- function(
         message("Checking input...")
     }
 
-    ### Gene sets, possibly from a GMT file
+    ### Gene sets, possibly from a GMT file or a GeneSetCollection
+    if (methods::is(geneSets, "GeneSetCollection")) {
+        if (!requireNamespace("GSEABase", quietly = TRUE)) {
+            stop(
+                "Package 'GSEABase' is needed to read a GeneSetCollection. ",
+                "Install it with BiocManager::install(\"GSEABase\")."
+            )
+        }
+        geneSets <- GSEABase::geneIds(geneSets)
+    }
     if (is.character(geneSets) && length(geneSets) == 1L) {
         if (!file.exists(geneSets)) {
             stop(
@@ -225,6 +252,10 @@ initializeList <- function(
         }
     }
 
+    if ('description' %in% colnames(geneSetsDF)) {
+        geneSetsDF$description <- checkDescriptions(geneSetsDF)
+    }
+
     duplicatedKeys <- duplicated(geneSetsDF[, c('pathway', 'source')])
     if (any(duplicatedKeys)) {
         stop(
@@ -353,4 +384,56 @@ membershipMatrix <- function(geneSets) {
         dims = c(length(genes), length(geneSets)),
         dimnames = list(genes, names(geneSets))
     )
+}
+
+#' Check the 'description' column of geneSetsDF
+#'
+#' @param geneSetsDF The enrichment table, with `pathway` and `description`.
+#' @return The descriptions as a character vector.
+#' @keywords internal
+#' @noRd
+checkDescriptions <- function(geneSetsDF) {
+    description <- geneSetsDF$description
+    if (is.factor(description)) {
+        description <- as.character(description)
+    }
+    if (!is.character(description) && !all(is.na(description))) {
+        stop("Column 'description' of 'geneSetsDF' should hold text.")
+    }
+    description <- trimws(as.character(description))
+
+    given <- !is.na(description) & nzchar(description)
+    isLink <- grepl("^(https?://|www[.])", description, ignore.case = TRUE)
+    if (any(isLink & given)) {
+        stop(
+            "Column 'description' of 'geneSetsDF' should hold readable names ",
+            "of the gene sets (e.g. 'DNA replication'), not links: ",
+            quoteAndCollapse(utils::head(description[isLink & given], 3)), "."
+        )
+    }
+
+    nDescriptions <- tapply(
+        description[given], geneSetsDF$pathway[given],
+        function(d) length(unique(d))
+    )
+    if (any(nDescriptions > 1)) {
+        stop(
+            "Each gene set should have one description, but these have ",
+            "several: ",
+            quoteAndCollapse(utils::head(names(which(nDescriptions > 1)), 5)),
+            "."
+        )
+    }
+
+    nWords <- lengths(strsplit(description[given], "\\s+"))
+    if (length(nWords) && stats::median(nWords) > 25) {
+        warning(
+            "The descriptions in 'geneSetsDF' are long (median ",
+            stats::median(nWords), " words). Labels are made from all their ",
+            "words; short term names such as 'DNA replication' work best.",
+            call. = FALSE
+        )
+    }
+
+    description
 }

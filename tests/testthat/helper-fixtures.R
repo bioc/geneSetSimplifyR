@@ -64,3 +64,45 @@ withoutEdgeWarning <- function(expr) {
         }
     })
 }
+
+## Synthetic gene sets with planted modules: each module has its own pool of
+## genes, and its gene sets draw most genes from that pool plus a little
+## noise. Gene sets are named by GO-like ids; the descriptions share the
+## theme of their module.
+plantedModules <- function(nModules = 10, setsPerModule = 20, seed = 1) {
+    themes <- c(
+        "DNA replication", "immune response", "lipid metabolism",
+        "cell cycle", "N-linked glycosylation", "RNA splicing",
+        "muscle contraction", "axon guidance", "heme biosynthesis",
+        "protein folding"
+    )[seq_len(nModules)]
+    prefixes <- c(
+        "alpha", "beta", "gamma", "delta", "epsilon", "zeta", "eta", "theta",
+        "iota", "kappa", "lambda", "mu", "nu", "xi", "omicron", "pi", "rho",
+        "sigma", "tau", "upsilon"
+    )[seq_len(setsPerModule)]
+
+    withr::with_seed(seed, {
+        allGenes <- paste0("G", seq_len(nModules * 40))
+        pools <- split(allGenes, rep(seq_len(nModules), each = 40))
+        sets <- list()
+        info <- list()
+        for (m in seq_len(nModules)) {
+            for (j in seq_len(setsPerModule)) {
+                id <- sprintf("GO:%07d", (m - 1) * setsPerModule + j)
+                sets[[id]] <- unique(c(
+                    sample(pools[[m]], 20),
+                    sample(allGenes, 2)
+                ))
+                info[[id]] <- data.frame(
+                    pathway = id,
+                    module = m,
+                    description = paste(prefixes[j], themes[m]),
+                    enrichment_score = m
+                )
+            }
+        }
+    })
+
+    list(sets = sets, df = do.call(rbind, unname(info)), themes = themes)
+}

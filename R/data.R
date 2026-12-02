@@ -53,26 +53,37 @@
 
 #' Stop Words
 #'
-#' Words ignored when labeling clusters, e.g. "of" and "and". Bigrams
-#' (two-word label candidates) containing one of these words are not used as
-#' labels.
+#' Words ignored when labeling clusters: bigrams (two-word label candidates)
+#' containing one of these words are not used as labels. The list holds only
+#' generic words, so it suits any gene-set collection:
+#' \itemize{
+#'   \item common English words: "of", "to", "from", "by", "at", "in", "for",
+#'     "with", "via", "into", "along", "and", "or", "on", "the";
+#'   \item prefixes of gene-set collections in MSigDB names: "gobp", "gomf",
+#'     "gocc", "hp", "kegg", "reactome", "wp", "biocarta", "pid", "hallmark",
+#'     "gcnp";
+#'   \item the direction suffixes "up" and "dn" and the word "vs" of MSigDB
+#'     gene-set names.
+#' }
+#' Author names that start MSigDB gene-set names (e.g. "SCHLOSSER" in
+#' "SCHLOSSER_SERUM_RESPONSE_DN") are not stop words; use
+#' `removeFirstWord = TRUE` in [labelClusters()] to leave them out. Add words
+#' that are uninformative for your gene sets with
+#' `c(stopWords, "word 1", "word 2")`.
 #'
-#' @format A character vector of 48 lower-case words: common English words
-#'   (e.g. "of", "the"), gene-set collection prefixes (e.g. "gobp",
-#'   "reactome"), the direction suffixes "up" and "dn" and the word "vs" from
-#'   MSigDB gene-set names, author names that start MSigDB gene-set names, and
-#'   other short fragments of gene-set names (e.g. "a5p4", "2").
+#' @format A character vector of 29 lower-case words.
+#' @return A character vector, used as the default `stopWords` of
+#'   [labelClusters()] and [geneSetSimplifyR()].
 #' @source Curated by the package authors.
 #' @export
 #' @examples
-#' head(stopWords)
+#' stopWords
 #' # Add your own stop words
 #' myStopWords <- c(stopWords, "regulation", "response")
 stopWords <- c(
-    "gobp", "gomf", "hp", "gocc", "kegg", "gcnp", "reactome", "of", "to",
-    "from", "by", "at", "in", "for", "with", "via", "into", "and", "or", "on",
-    "up", "dn", "vs", "browne", "winter", "shepard", "baelde", "benporath",
-    "blanco", "melo", "ginestier", "bertucci", "zhou", "mueller", "wp",
-    "along", "a5p4", "amit", "d", "2", "turashvili", "rutella", "krige",
-    "biocarta", "delys", "baris", "boylan", "the"
+    "of", "to", "from", "by", "at", "in", "for", "with", "via", "into",
+    "along", "and", "or", "on", "the",
+    "gobp", "gomf", "gocc", "hp", "kegg", "reactome", "wp", "biocarta", "pid",
+    "hallmark", "gcnp",
+    "up", "dn", "vs"
 )

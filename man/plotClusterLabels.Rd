@@ -34,7 +34,8 @@ Shows why a cluster got its label: the top label candidates
 with their combined and TF-IDF scores, the most central gene sets, the
 most frequent words and genes, and the largest gene sets of the cluster.
 Labels are the original ones from \code{labelClusters()}, also after a rename
-with \code{updateClusterLabels()}.
+with \code{updateClusterLabels()}. Gene sets are shown by their description
+when one was given to \code{\link[=initializeList]{initializeList()}}, otherwise by their name.
 }
 \examples{
 data(exampleGsList)

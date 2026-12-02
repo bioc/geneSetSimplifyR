@@ -10,7 +10,8 @@ initializeList(geneSets, geneSetsDF = NULL, verbose = TRUE)
 \item{geneSets}{A list containing the gene sets to be analyzed. The name
 of each element in the list should be a gene set and each element should
 contain the genes belonging to that gene set. Alternatively, the path to a
-GMT file with the gene sets (read with \code{\link[fgsea:gmtPathways]{fgsea::gmtPathways()}}).}
+GMT file with the gene sets (read with \code{\link[fgsea:gmtPathways]{fgsea::gmtPathways()}}), or a
+\code{GSEABase::GeneSetCollection} (read with \code{GSEABase::geneIds()}).}
 
 \item{geneSetsDF}{Optional data.frame with gene sets and enrichment scores
 that can be useful for downstream visualization (both for effect size and
@@ -30,8 +31,11 @@ there should be multiple rows for the same 'pathway' indicating its
 respective source and corresponding enrichment_score. Each combination of
 'pathway' and 'source' may appear only once. Any other numeric column is
 kept and can be plotted via the 'plotFrom' argument of the plotting
-functions. List columns (e.g. 'leadingEdge' from fgsea) are dropped. See
-the vignette for examples.}
+functions. List columns (e.g. 'leadingEdge' from fgsea) are dropped.
+Optionally have a column named 'description' with a readable name for
+each gene set, used instead of the gene-set name to make the cluster
+labels and in \code{\link[=plotClusterLabels]{plotClusterLabels()}} (see Details). See the vignette for
+examples.}
 
 \item{verbose}{a logic indicating whether to print progress statements.
 Defaults to TRUE.}
@@ -46,7 +50,21 @@ enrichment scores and a gene sets database.
 }
 \details{
 Gene sets without any gene are removed with a warning. Missing gene
-ids (\code{NA} or empty strings) are ignored.
+ids (\code{NA} or empty strings) are ignored. Gene sets, genes and the rows of
+\code{geneSetsDF} are sorted by name, so the results do not depend on their
+order.
+
+\strong{Descriptions.} Cluster labels are made from the words of the gene-set
+names, which does not work when the gene sets are named by database ids
+(e.g. \code{GO:0006260}, as in the results of \code{clusterProfiler} or of
+\code{fgsea::fora()} on GO). Give the term names (e.g. "DNA replication") in a
+'description' column of \code{geneSetsDF} instead: they are used for the labels
+while the ids stay the keys. Gene sets without a description (\code{NA} or
+empty) use their name. A gene set should have one description (the same
+in every source). Use term names, not the description field of a GMT
+file, which is often a link or a description of an experiment: links are
+refused, and long descriptions give a warning. \code{\link[=parseClusterProfiler]{parseClusterProfiler()}}
+fills the column from the \code{Description} of \code{clusterProfiler} results.
 }
 \examples{
 data(exampleGeneSets, exampleEnrichment)

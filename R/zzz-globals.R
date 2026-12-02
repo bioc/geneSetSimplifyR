@@ -9,7 +9,7 @@ NULL
 # Declaring them here silences the "no visible binding for global variable"
 # NOTE from R CMD check; behavior is unchanged.
 utils::globalVariables(c(
-    ".", "centrality_score", "centrality_score_scaled",
+    ".", ".data", "centrality_score", "centrality_score_scaled",
     "centrality_score_transformed", "cluster", "clusterLabel",
     "enrichmentSummary", "enrichment_score", "frac", "frac_cluster",
     "geneset", "genesets", "index", "label", "mean_size",

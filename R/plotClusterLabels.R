@@ -4,7 +4,8 @@
 #'   with their combined and TF-IDF scores, the most central gene sets, the
 #'   most frequent words and genes, and the largest gene sets of the cluster.
 #'   Labels are the original ones from `labelClusters()`, also after a rename
-#'   with `updateClusterLabels()`.
+#'   with `updateClusterLabels()`. Gene sets are shown by their description
+#'   when one was given to [initializeList()], otherwise by their name.
 #'
 #' @param x 'gsList' object that has been clustered and labeled.
 #' @param clusterNumber Which cluster to plot, given by its cluster number.
@@ -41,6 +42,9 @@ plotClusterLabels <- function(
             toString(clusterIds), "."
         )
     }
+
+    # Description of each gene set if given, else its name
+    labelTexts <- geneSetLabelText(x)
 
     {
         ### The TF-IDF panel shows the automatic labels, not renamed ones
@@ -87,10 +91,8 @@ plotClusterLabels <- function(
         localCentrality <-
             x@labels[[resolutionColumn]]$labelsCentrality %>%
             dplyr::filter(cluster == clusterNumber) %>%
-            dplyr::rename(
-                value = centrality_score,
-                label = geneset
-            ) %>%
+            dplyr::mutate(label = unname(labelTexts[geneset])) %>%
+            dplyr::rename(value = centrality_score) %>%
             dplyr::mutate(
                 label = factor(label, levels=unique(label)),
                 measure = 'Gene Set Centrality Score',
@@ -114,7 +116,7 @@ plotClusterLabels <- function(
 
         localGsSize <-
             tibble::tibble(
-                label = gsInCluster,
+                label = unname(labelTexts[gsInCluster]),
                 value = Matrix::colSums(clusterMembership),
                 measure = 'Gene Set Size'
             ) %>%
@@ -141,9 +143,11 @@ plotClusterLabels <- function(
                 label = factor(label, levels=unique(label) ),
             )
 
-        ### Words of the gene-set names, prepared as in labelClusters()
+        ### Words of the label texts, prepared as in labelClusters()
         labelSettings <- labelingSettings(x)
-        nameWords <- stringr::str_replace_all(gsInCluster, "_", " ")
+        nameWords <- stringr::str_replace_all(
+            labelTexts[gsInCluster], "_", " "
+        )
         if (labelSettings$removeFirstWord) {
             nameWords <- stringr::str_remove(nameWords, "^\\S+\\s*")
         }
