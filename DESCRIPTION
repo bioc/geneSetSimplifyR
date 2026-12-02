@@ -40,7 +40,6 @@ biocViews: Software, GeneSetEnrichment, Pathways, Clustering,
 Depends:
     R (>= 4.4.0)
 Imports:
-    cluster,
     clustree,
     dplyr (>= 1.1.0),
     fgsea,
@@ -64,6 +63,7 @@ Imports:
     withr
 Suggests:
     BiocStyle,
+    cluster,
     knitr,
     msigdbr (>= 10.0.0),
     rmarkdown,

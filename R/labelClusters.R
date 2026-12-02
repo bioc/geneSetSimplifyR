@@ -38,7 +38,7 @@ labelClusters <-
             stop("'x' should be a gsList object.")
         }
 
-        if (length(x@cluster) == 0) {
+        if (is.null(x@cluster)) {
             stop("No clustering performed for 'x'. ",
                 "Please run 'clusterGeneSets()' first.")
         }

@@ -54,3 +54,13 @@ renderPlot <- function(p) {
     print(p)
     invisible(TRUE)
 }
+
+## Run code while muffling the warning that the selected resolution is at the
+## edge of the tested grid (tested on its own in test-clusterGeneSets.R)
+withoutEdgeWarning <- function(expr) {
+    withCallingHandlers(expr, warning = function(w) {
+        if (grepl("one tested", conditionMessage(w), fixed = TRUE)) {
+            invokeRestart("muffleWarning")
+        }
+    })
+}

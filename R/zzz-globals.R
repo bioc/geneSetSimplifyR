@@ -10,9 +10,9 @@ NULL
 # NOTE from R CMD check; behavior is unchanged.
 utils::globalVariables(c(
     ".", "centrality_score", "centrality_score_scaled",
-    "centrality_score_transformed", "cluster", "clusterLabel", "count",
+    "centrality_score_transformed", "cluster", "clusterLabel",
     "enrichmentSummary", "enrichment_score", "frac", "frac_cluster",
-    "gene_ids", "geneset", "genesets", "index", "label", "mean_size",
+    "geneset", "genesets", "index", "label", "mean_size",
     "measure", "median_value", "n", "n_cond",
     "pathway", "rank", "scoreToSummarize", "second_label", "sortKey",
     "tableOrder", "tf_idf",

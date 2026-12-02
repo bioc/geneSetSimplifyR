@@ -109,16 +109,13 @@ plotClusterLabels <- function(
                 as.character(clusterNumber)
         ]
 
-        # drop = FALSE keeps this a data.frame for a single-gene-set cluster,
-        # which would otherwise collapse to a plain vector and break
-        # colSums()/apply().
-        clusterMembership <-
-            x@genesetsDataframe[, gsInCluster, drop = FALSE]
+        # drop = FALSE keeps this a matrix for a single-gene-set cluster
+        clusterMembership <- x@membership[, gsInCluster, drop = FALSE]
 
         localGsSize <-
             tibble::tibble(
                 label = gsInCluster,
-                value = colSums(clusterMembership),
+                value = Matrix::colSums(clusterMembership),
                 measure = 'Gene Set Size'
             ) %>%
             dplyr::slice_max(order_by = value, n=nLabels) %>%
@@ -126,20 +123,14 @@ plotClusterLabels <- function(
                 label = factor(label, levels=unique(label) ),
             )
 
-        localGeneFreq <-
-            apply(
-                X = clusterMembership,
-                MARGIN = 2,
-                function(column) {
-                    rownames(x@genesetsDataframe)[which(
-                        column == 1
-                    )]
-                }
-            ) %>%
-            unlist() %>%
-            table() %>%
-            sort(decreasing = TRUE) %>%
-            head(n=nLabels)
+        # Number of gene sets of the cluster that contain each gene; ties in
+        # gene-name order
+        geneCounts <- Matrix::rowSums(clusterMembership)
+        geneCounts <- geneCounts[geneCounts > 0]
+        localGeneFreq <- utils::head(
+            geneCounts[order(-geneCounts, names(geneCounts), method = "radix")],
+            n = nLabels
+        )
         localGeneFreqDf <-
             tibble::tibble(
                 label = names(localGeneFreq),

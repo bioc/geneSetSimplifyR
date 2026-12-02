@@ -1,8 +1,8 @@
 test_that("the workflow reproduces the shipped example object", {
-    g <- geneSetSimplifyR(
+    g <- withoutEdgeWarning(geneSetSimplifyR(
         exampleGeneSets, exampleEnrichment,
         removeFirstWord = TRUE, verbose = FALSE
-    )
+    ))
     # Resolutions above 1 split a few gene sets differently with older
     # dependencies (e.g. Seurat 5.0.0, igraph 2.1.1, irlba 2.3.5.1)
     resCols <- grep("^GSEA_snn_res[.]0[.]",
@@ -72,9 +72,55 @@ test_that("re-clustering removes stale labels", {
 
 test_that("the silhouette score handles degenerate clusterings", {
     d <- as.matrix(stats::dist(matrix(c(1, 2, 10, 11, 20), ncol = 1)))
-    expect_equal(silhouetteScore(c(0, 0, 0, 0, 0), d), 0)
-    expect_true(is.na(silhouetteScore(0:4, d)))
-    expect_gt(silhouetteScore(c(0, 0, 1, 1, 2), d), 0)
+    snn <- Matrix::Matrix(1 - d / max(d), sparse = TRUE)
+    expect_equal(silhouetteScore(c(0, 0, 0, 0, 0), snn), c(0, 0))
+    expect_true(all(is.na(silhouetteScore(0:4, snn))))
+    expect_true(all(silhouetteScore(c(0, 0, 1, 1, 2), snn) > 0))
+})
+
+test_that("the sparse silhouette equals cluster::silhouette()", {
+    skip_if_not_installed("cluster")
+    snn <- getSNN(exampleGsList)
+    d <- as.matrix(1 - snn)
+    set.seed(1)
+    clusterings <- c(
+        lapply(availableResolutionColumns(exampleGsList), function(column) {
+            exampleGsList@cluster@meta.data[colnames(snn), column]
+        }),
+        # random clusterings, some with singletons
+        lapply(c(2, 30, 120), sample, size = ncol(snn), replace = TRUE)
+    )
+    for (clusters in clusterings) {
+        clusterIds <- as.integer(factor(clusters))
+        sil <- cluster::silhouette(clusterIds, dmatrix = d)
+        expect_equal(
+            silhouetteWidths(clusters, snn),
+            unname(sil[, "sil_width"])
+        )
+        expect_equal(
+            silhouetteScore(clusters, snn),
+            c(mean(summary(sil)$clus.avg.widths), mean(sil[, "sil_width"]))
+        )
+    }
+})
+
+test_that("a selected resolution at the edge of the grid gives a warning", {
+    expect_warning(
+        expect_equal(selectResolution(c(0.5, 1, 2), c(0.4, 0.3, 0.2)), 0.5),
+        "lowest one tested"
+    )
+    expect_warning(
+        expect_equal(selectResolution(c(0.5, 1, 2), c(0.2, 0.3, 0.4)), 2),
+        "highest one tested"
+    )
+    expect_no_warning(
+        expect_equal(selectResolution(c(0.5, 1, 2), c(0.2, 0.4, 0.3)), 1)
+    )
+    expect_no_warning(selectResolution(1, 0.3))
+    expect_warning(
+        expect_equal(selectResolution(c(1, 2), c(NA, NA)), 1),
+        "could not be computed"
+    )
 })
 
 test_that("the elbow works on short and flat scree curves", {
@@ -102,4 +148,28 @@ test_that("the truncated SVD does not change the session's random numbers", {
     set.seed(1)
     invisible(truncatedSVD(A, n = 10, verbose = FALSE))
     expect_equal(stats::runif(3), expected)
+})
+
+test_that("the clusters do not depend on the input order", {
+    set.seed(7)
+    shuffledSets <- exampleGeneSets[sample(length(exampleGeneSets))]
+    shuffledSets <- lapply(shuffledSets, sample)
+    shuffledDF <- exampleEnrichment[sample(nrow(exampleEnrichment)), ]
+
+    g1 <- withoutEdgeWarning(clusterGeneSets(
+        initializeList(exampleGeneSets, exampleEnrichment, verbose = FALSE),
+        verbose = FALSE
+    ))
+    g2 <- withoutEdgeWarning(clusterGeneSets(
+        initializeList(shuffledSets, shuffledDF, verbose = FALSE),
+        verbose = FALSE
+    ))
+
+    expect_identical(g1@membership, g2@membership)
+    expect_identical(g1@enrichmentScore, g2@enrichmentScore)
+    resCols <- availableResolutionColumns(g1)
+    expect_identical(
+        g1@cluster@meta.data[, resCols],
+        g2@cluster@meta.data[, resCols]
+    )
 })

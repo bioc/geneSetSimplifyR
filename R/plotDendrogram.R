@@ -55,28 +55,23 @@ plotDendrogram <- function(
         )
     }
 
-    ### Average distance between the gene sets of each pair of clusters
-    distMat <- as.matrix(1 - x@cluster@graphs$GSEA_snn)
-    distMat <- distMat[names(clusterIdents), names(clusterIdents)]
-
-    avgDist <- matrix(
-        0,
-        nrow = length(clusterVec),
-        ncol = length(clusterVec),
-        dimnames = list(clusterVec, clusterVec)
+    ### Average distance (1 - SNN) between the gene sets of each pair of
+    ### clusters, from the sparse graph: 1 - (sum of similarities) / (n_i n_j)
+    snn <- x@cluster@graphs$GSEA_snn
+    snn <- methods::as(snn, "CsparseMatrix")[
+        names(clusterIdents), names(clusterIdents)
+    ]
+    indicator <- Matrix::sparseMatrix(
+        i = seq_along(clusterOf),
+        j = match(clusterOf, clusterVec),
+        x = 1,
+        dims = c(length(clusterOf), length(clusterVec))
     )
-    for (i in seq_along(clusterVec)) {
-        for (j in seq_along(clusterVec)) {
-            if (i != j) {
-                avgDist[i, j] <- mean(
-                    distMat[
-                        clusterOf == clusterVec[i],
-                        clusterOf == clusterVec[j]
-                    ]
-                )
-            }
-        }
-    }
+    sizes <- Matrix::colSums(indicator)
+    simSums <- as.matrix(Matrix::crossprod(indicator, snn %*% indicator))
+    avgDist <- 1 - simSums / outer(sizes, sizes)
+    diag(avgDist) <- 0
+    dimnames(avgDist) <- list(clusterVec, clusterVec)
 
     hcAvg <- hclust(as.dist(avgDist), method = "complete")
 

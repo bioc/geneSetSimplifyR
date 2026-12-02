@@ -275,26 +275,6 @@ initializeList <- function(
         message("Input is valid. Initializing gsList object...")
     }
 
-    genesetsGenes <- geneSets[pathways]
-
-    genesetsMatrix <-
-        tibble::enframe(
-            genesetsGenes,
-            name = "geneset",
-            value = "gene_ids"
-        ) %>%
-        tidyr::unnest(cols = c(gene_ids)) %>%
-        dplyr::mutate(count = 1) %>%
-        tidyr::pivot_wider(
-            names_from = geneset,
-            values_from = count,
-            values_fill = list(count = 0)
-        ) %>%
-        tibble::column_to_rownames("gene_ids")
-
-    res <- new("gsList", genesetsDataframe = genesetsMatrix)
-
-
     ### Drop columns added downstream; the rest stay available to 'plotFrom'
     reservedColumns <- intersect(
         colnames(geneSetsDF),
@@ -312,31 +292,65 @@ initializeList <- function(
         ]
     }
 
+    ### Sorted, so the clustering does not depend on the input order
+    pathways <- sort(pathways, method = "radix")
+    geneSetsDF <- geneSetsDF[
+        order(geneSetsDF$pathway, geneSetsDF$source, method = "radix"),
+        ,
+        drop = FALSE
+    ]
     rownames(geneSetsDF) <- NULL
-    res@enrichmentScore <- geneSetsDF
 
+    membership <- membershipMatrix(geneSets[pathways])
     numberOfSources <- dplyr::n_distinct(geneSetsDF$source)
 
     pkgVersion <- tryCatch(
         as.character(utils::packageVersion("geneSetSimplifyR")),
         error = function(e) NA_character_
     )
-    res@metadata <- list(
-        n_genes = nrow(res@genesetsDataframe),
-        n_pathways = ncol(res@genesetsDataframe),
-        n_sources = numberOfSources,
-        package_version = pkgVersion,
-        initialized_at = Sys.time()
+
+    res <- methods::new(
+        "gsList",
+        membership = membership,
+        enrichmentScore = geneSetsDF,
+        metadata = list(
+            n_genes = nrow(membership),
+            n_pathways = ncol(membership),
+            n_sources = numberOfSources,
+            package_version = pkgVersion,
+            initialized_at = Sys.time()
+        )
     )
 
     if(verbose) {
         message(
-            "gsList object created with ", nrow(res@genesetsDataframe),
-            " genes and ", ncol(res@genesetsDataframe), " gene sets from ",
+            "gsList object created with ", nrow(membership),
+            " genes and ", ncol(membership), " gene sets from ",
             numberOfSources, " sources"
         )
         message("Initialization of gsList object DONE")
     }
 
     return(res)
+}
+
+#' Sparse gene x gene-set membership matrix
+#'
+#' @param geneSets Named list of gene sets without duplicated genes, in the
+#'   order of the columns.
+#' @return A `dgCMatrix` with genes (sorted) as rows and gene sets as columns;
+#'   1 if the gene is in the gene set.
+#' @keywords internal
+#' @noRd
+membershipMatrix <- function(geneSets) {
+    allGenes <- unlist(geneSets, use.names = FALSE)
+    genes <- sort(unique(allGenes), method = "radix")
+
+    Matrix::sparseMatrix(
+        i = match(allGenes, genes),
+        j = rep(seq_along(geneSets), lengths(geneSets)),
+        x = 1,
+        dims = c(length(genes), length(geneSets)),
+        dimnames = list(genes, names(geneSets))
+    )
 }

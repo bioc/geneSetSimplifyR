@@ -21,7 +21,8 @@ returns it invisibly.
 A \code{gsList} holds the input and results of the geneSetSimplifyR
 workflow. It is created by \code{\link[=initializeList]{initializeList()}}, filled by
 \code{\link[=clusterGeneSets]{clusterGeneSets()}} and \code{\link[=labelClusters]{labelClusters()}}, or all at once by
-\code{\link[=geneSetSimplifyR]{geneSetSimplifyR()}}. Use \code{\link[=extractTable]{extractTable()}} to get the results as a table.
+\code{\link[=geneSetSimplifyR]{geneSetSimplifyR()}}. Use \code{\link[=extractTable]{extractTable()}} to get the results as a table,
+and the accessors listed below for the other results.
 }
 \section{Functions}{
 \itemize{
@@ -31,16 +32,18 @@ workflow. It is created by \code{\link[=initializeList]{initializeList()}}, fill
 \section{Slots}{
 
 \describe{
-\item{\code{genesetsDataframe}}{A data.frame with genes as rows and gene sets as
-columns; 1 if the gene is in the gene set, else 0.}
+\item{\code{membership}}{A sparse matrix (\code{dgCMatrix}) with genes as rows and gene
+sets as columns; 1 if the gene is in the gene set. Get it with
+\code{\link[=getMembership]{getMembership()}}.}
 
 \item{\code{enrichmentScore}}{A data.frame with one row per gene set and source:
 \code{pathway}, \code{source}, \code{enrichment_score}, \code{pval}, \code{nlog10pval} and any
 other column supplied to \code{\link[=initializeList]{initializeList()}}.}
 
-\item{\code{cluster}}{A Seurat object with the LSI, UMAP, SNN graph and the cluster
-of every gene set for each resolution (\verb{GSEA_snn_res.<resolution>}
-metadata columns).}
+\item{\code{cluster}}{\code{NULL} before clustering; then a Seurat object with the LSI,
+UMAP, SNN graph and the cluster of every gene set for each resolution
+(\verb{GSEA_snn_res.<resolution>} metadata columns). Use \code{\link[=getEmbedding]{getEmbedding()}},
+\code{\link[=getSNN]{getSNN()}} and \code{\link[=extractTable]{extractTable()}} to get them.}
 
 \item{\code{labels}}{A list with, for each resolution, the cluster labels
 (\code{labelsDefault}), the TF-IDF scores of the label candidates
@@ -48,10 +51,15 @@ metadata columns).}
 
 \item{\code{metadata}}{A list with parameters and results of the workflow, e.g.
 the number of nearest neighbors, the chosen resolution and silhouette
-scores.}
+scores. Use \code{\link[=getResolutions]{getResolutions()}} and \code{\link[=silhouetteScores]{silhouetteScores()}} to get the
+results per resolution.}
 }}
 
 \examples{
 data(exampleGsList)
 exampleGsList
+}
+\seealso{
+\code{\link[=getResolutions]{getResolutions()}}, \code{\link[=silhouetteScores]{silhouetteScores()}}, \code{\link[=getEmbedding]{getEmbedding()}},
+\code{\link[=getMembership]{getMembership()}}, \code{\link[=getSNN]{getSNN()}}, \code{\link[=extractTable]{extractTable()}}, \code{\link[=extractResolution]{extractResolution()}}
 }

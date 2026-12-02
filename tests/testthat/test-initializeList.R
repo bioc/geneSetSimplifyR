@@ -1,7 +1,7 @@
 test_that("gene sets without a table are initialized", {
     g <- initializeList(exampleGeneSets[1:20], verbose = FALSE)
     expect_s4_class(g, "gsList")
-    expect_equal(ncol(g@genesetsDataframe), 20)
+    expect_equal(ncol(g@membership), 20)
     expect_true(all(is.na(g@enrichmentScore$enrichment_score)))
     expect_true(all(is.na(g@enrichmentScore$nlog10pval)))
     expect_true(all(is.na(g@enrichmentScore$source)))
@@ -12,7 +12,9 @@ test_that("NES is used as enrichment score", {
     df <- input$df
     names(df)[names(df) == "enrichment_score"] <- "NES"
     g <- initializeList(input$sets, df, verbose = FALSE)
-    expect_equal(g@enrichmentScore$enrichment_score, df$NES)
+    es <- g@enrichmentScore
+    idx <- match(paste(df$pathway, df$source), paste(es$pathway, es$source))
+    expect_equal(es$enrichment_score[idx], df$NES)
     expect_false("NES" %in% names(g@enrichmentScore))
 })
 
@@ -25,7 +27,9 @@ test_that("pval and pvalue give the same -log10 p-values", {
     g2 <- initializeList(input$sets, df, verbose = FALSE)
     expect_equal(g1@enrichmentScore$nlog10pval, g2@enrichmentScore$nlog10pval)
     expect_true(all(is.finite(g1@enrichmentScore$nlog10pval)))
-    expect_equal(g1@enrichmentScore$nlog10pval[2], -log10(df$pvalue[2]))
+    es <- g1@enrichmentScore
+    idx <- match(paste(df$pathway, df$source), paste(es$pathway, es$source))
+    expect_equal(es$nlog10pval[idx][2], -log10(df$pvalue[2]))
 })
 
 test_that("invalid p-values are rejected", {
@@ -76,7 +80,7 @@ test_that("empty gene sets are removed with a warning", {
         "contain no genes"
     )
     expect_false(
-        any(c("EMPTY_SET", "ONLY_NA") %in% colnames(g@genesetsDataframe))
+        any(c("EMPTY_SET", "ONLY_NA") %in% colnames(g@membership))
     )
     expect_false(any(c("EMPTY_SET", "ONLY_NA") %in% g@enrichmentScore$pathway))
 })
@@ -111,7 +115,7 @@ test_that("gene sets can be read from a GMT file", {
     )
     fromFile <- initializeList(gmtFile, verbose = FALSE)
     fromList <- initializeList(sets, verbose = FALSE)
-    expect_equal(fromFile@genesetsDataframe, fromList@genesetsDataframe)
+    expect_equal(fromFile@membership, fromList@membership)
     expect_error(initializeList("no_such_file.gmt", verbose = FALSE),
         "File not found")
 })

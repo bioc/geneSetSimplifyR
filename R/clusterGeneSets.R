@@ -10,11 +10,41 @@
 #' @param verbose a logic indicating whether to print progress statements.
 #'   Defaults to TRUE.
 #'
-#' @details More than 50 gene sets are needed. The LSI uses up to 50
-#'   dimensions (fewer when there are fewer genes); the first one,
-#'   which mostly reflects gene-set size, is always left out. The gene sets
-#'   are clustered with the Louvain algorithm (`Seurat::FindClusters()`) on
-#'   the shared nearest neighbor (SNN) graph; see [getSNN()] to get the graph.
+#' @details More than 50 gene sets are needed. The steps are:
+#'   \enumerate{
+#'     \item The gene x gene-set membership matrix is weighted by term
+#'       frequency-inverse document frequency (TF-IDF; the first method of
+#'       `Signac::RunTFIDF()`) and reduced by latent semantic indexing (LSI,
+#'       a truncated SVD) to up to 50 dimensions (fewer when there are fewer
+#'       genes). The first dimension, which mostly reflects gene-set size, is
+#'       left out, and the dimensions up to the elbow of the scree curve are
+#'       used.
+#'     \item A K-nearest-neighbor graph with the cosine distance, and from it
+#'       a shared nearest neighbor (SNN) graph, are built on these dimensions
+#'       (`Seurat::FindNeighbors()`); see [getSNN()] to get the graph.
+#'     \item The SNN graph is clustered with the Louvain algorithm
+#'       (`Seurat::FindClusters()`) at each resolution.
+#'     \item The resolution with the highest silhouette score is selected (see
+#'       below). The UMAP of the LSI dimensions is computed for plotting.
+#'   }
+#'
+#'   **Silhouette score.** The silhouette width of a gene set compares its
+#'   mean distance to the other gene sets of its cluster with its mean distance
+#'   to the closest other cluster, using the distance `1 - SNN`. The score of a
+#'   resolution is the mean of the per-cluster average widths, so that every
+#'   cluster counts equally: with the mean over all gene sets, a resolution
+#'   can score high only because it separates a few large clusters well, while
+#'   the small clusters, which hold the specific themes, are poorly separated.
+#'   Both scores are stored; see [getResolutions()] and [silhouetteScores()].
+#'   They are computed exactly from the sparse SNN graph.
+#'
+#'   **Edge of the grid.** If the selected resolution is the lowest or the
+#'   highest one tested, a warning suggests extending `resolution`, since a
+#'   resolution outside the tested range may score higher.
+#'
+#'   **Input order.** The gene sets and genes are sorted by name in
+#'   [initializeList()], so the clusters do not depend on the order of the
+#'   input.
 #'
 #'   Clustering does not change the random number stream of the R session:
 #'   the UMAP restores it afterwards.
@@ -24,6 +54,8 @@
 #' @return 'gsList' object with clustering stored. The best resolution (highest
 #'  silhouette score) is annotated and used throughout the rest of the
 #'  workflow (unless specified in subsequent functions).
+#' @seealso [getResolutions()], [silhouetteScores()], [getEmbedding()],
+#'   [getSNN()]
 #' @export
 #'
 #' @examples
@@ -46,229 +78,377 @@ clusterGeneSets <-
         verbose = TRUE
         ) {
 
-        if (!inherits(x, "gsList")) {
-            stop("'x' should be a gsList object.")
-        }
-
-        if (!is.numeric(resolution) || !length(resolution) ||
-            anyNA(resolution) || any(!is.finite(resolution)) ||
-            any(resolution <= 0)) {
-            stop("'resolution' should be a vector of positive numbers.")
-        }
-        resolution <- unique(resolution)
-
-        nGeneSets <- ncol(x@genesetsDataframe)
-        if (nGeneSets <= 50) {
-            stop(
-                "More than 50 gene sets are needed for clustering; got ",
-                nGeneSets, "."
-            )
-        }
-
-        if (length(K) != 1L) {
-            stop("'K' should be NA or a single whole number.")
-        }
-        if (!is.na(K)) {
-            if (!is.numeric(K) || K != round(K) || K < 2 || K >= nGeneSets) {
-                stop(
-                    "'K' should be NA or a whole number between 2 and the ",
-                    "number of gene sets minus 1 (", nGeneSets - 1, ")."
-                )
-            }
-        }
+        resolution <- checkClusterInput(x, resolution, K)
+        nGeneSets <- ncol(x@membership)
+        selectedK <- if (is.na(K)) round(sqrt(nGeneSets)) else as.integer(K)
 
         if(verbose) {
             message("Clustering gene sets...")
         }
 
-        suppressWarnings(
-            seuratObj <-
-                Seurat::CreateSeuratObject(
-                    counts = x@genesetsDataframe,
-                    assay = "GSEA"
-                )
-        )
+        graphResult <- buildGeneSetGraph(x@membership, selectedK, verbose)
+        seuratObj <- graphResult$seurat
 
-        # TF-IDF + truncated SVD; the TF-IDF method was chosen by grid search
-        seuratObj <- runLSI(seuratObj, verbose = verbose)
+        clusterResult <- clusterResolutions(seuratObj, resolution, verbose)
+        seuratObj <- clusterResult$seurat
+        resolutionsTested <- clusterResult$resolutions
 
-        elbowRes <- kvsElbow(variance = seuratObj@reductions$lsi@stdev)
-
-        # RunUMAP() reseeds the global RNG; keep the user's random numbers.
-        # The option turns off the notice that older Seurat 5 releases give
-        # about the default UMAP method; newer releases do not give it.
-        seuratObj <- withr::with_preserve_seed(
-            withr::with_options(
-                list(Seurat.warn.umap.uwot = FALSE),
-                Seurat::RunUMAP(
-                    seuratObj,
-                    reduction = "lsi",
-                    dims = 2:elbowRes$elbow_cutoff,
-                    verbose = FALSE
-                )
-            )
-        )
-
-        if (is.na(K)) {
-            selectedK <- round(sqrt(nGeneSets))
-        } else {
-            selectedK <- as.integer(K)
-        }
-        if (verbose) {
-            message("Using K = ", selectedK, " nearest neighbors.")
-        }
-
-        # dims, cosine metric and K were chosen by grid search
-        seuratObj <- Seurat::FindNeighbors(
-            object = seuratObj,
-            reduction = 'lsi',
-            dims = 2:elbowRes$elbow_cutoff,
-            annoy.metric = "cosine",
-            k.param = selectedK,
-            compute.SNN = TRUE,
-            verbose = FALSE
-        )
-
-        # Louvain (Seurat algorithm 1) on the SNN graph, one resolution at a
-        # time, so a failing one (e.g. a very high one) is skipped
-        snnGraph <- seuratObj@graphs$GSEA_snn
-
-        resolutionsTested <- c()
-        failures <- character(0)
-        for (localRes in resolution) {
-            clusters <- suppressWarnings(
-                tryCatch(
-                    Seurat::FindClusters(
-                        object = snnGraph,
-                        resolution = localRes,
-                        algorithm = 1,
-                        verbose = verbose
-                    ),
-                    error = function(e) e
-                )
-            )
-
-            if (inherits(clusters, "error")) {
-                failures[as.character(localRes)] <- conditionMessage(clusters)
-                if (verbose) {
-                    message(
-                        "Resolution ", localRes, " failed (",
-                        conditionMessage(clusters), ") - skipping."
-                    )
-                }
-                next
-            }
-
-            # Ids start at 0 with numeric level order
-            seuratObj@meta.data[[resolutionColumnName(localRes)]] <-
-                numericClusterFactor(clusters[colnames(snnGraph), 1])
-
-            resolutionsTested <- c(resolutionsTested, localRes)
-        }
-
-        if (!length(resolutionsTested)) {
-            failureLines <- paste0(
-                "  resolution ", names(failures), ": ", failures,
-                collapse = "\n"
-            )
-            stop("Clustering failed for every resolution:\n", failureLines)
-        }
-
-        # Mean silhouette width on 1 - SNN; NA (undefined) is never chosen
-        distMatrix <- as.matrix(1 - seuratObj@graphs$GSEA_snn)
-        meanSil <- vapply(resolutionsTested, function(localRes) {
-            localClust <- as.integer(as.character(
-                seuratObj@meta.data[[resolutionColumnName(localRes)]]
-            ))
-            silhouetteScore(localClust, distMatrix)
-        }, numeric(1))
-
-        if (all(is.na(meanSil))) {
-            bestRes <- resolutionsTested[1]
-            warning(
-                "The silhouette score could not be computed for any ",
-                "resolution; using resolution ", bestRes, " as default.",
-                call. = FALSE
-            )
-        } else {
-            bestRes <- resolutionsTested[which.max(meanSil)]
-        }
+        silhouettes <- resolutionSilhouettes(seuratObj, resolutionsTested)
+        bestRes <- selectResolution(resolutionsTested, silhouettes$cluster)
 
         Seurat::Idents(seuratObj) <-
             seuratObj@meta.data[[resolutionColumnName(bestRes)]]
         seuratObj@meta.data$best_cluster_res <- resolutionColumnName(bestRes)
+        seuratObj <- Seurat::AddMetaData(
+            seuratObj, colnames(seuratObj), col.name = "gene_set"
+        )
 
         # Labels of an earlier clustering no longer match the new clusters
         x@cluster <- seuratObj
         x@labels <- list()
 
-        silhouetteScores <-
-            stats::setNames(meanSil, as.character(resolutionsTested))
+        resolutionNames <- as.character(resolutionsTested)
         x@metadata$k <- selectedK
-        x@metadata$lsi_elbow_cutoff <- elbowRes$elbow_cutoff
+        x@metadata$lsi_elbow_cutoff <- graphResult$elbowCutoff
         x@metadata$resolutions_tested <- resolutionsTested
+        x@metadata$n_clusters <- stats::setNames(
+            clusterResult$nClusters, resolutionNames
+        )
         x@metadata$selected_resolution <- bestRes
         x@metadata$active_resolution <- resolutionColumnName(bestRes)
-        x@metadata$silhouette_scores <- silhouetteScores
+        x@metadata$silhouette_scores <- stats::setNames(
+            silhouettes$cluster, resolutionNames
+        )
+        x@metadata$silhouette_scores_genesets <- stats::setNames(
+            silhouettes$geneSet, resolutionNames
+        )
         x@metadata$clustered_at <- Sys.time()
-
-        x@cluster <-
-            Seurat::AddMetaData(x@cluster,
-                x@cluster@assays[["GSEA"]]$counts@Dimnames[[2]],
-                col.name = "gene_set")
+        methods::validObject(x)
 
         if(verbose) {
-            for (localRes in resolutionsTested) {
-                resolutionColumn <- resolutionColumnName(localRes)
-                clusterNumber <- length(levels(
-                    x@cluster@meta.data[[resolutionColumn]]
-                ))
-
-                message(
-                    clusterNumber, " clusters found for resolution ", localRes
-                )
-            }
-        }
-
-        if(verbose) {
+            message(paste0(
+                clusterResult$nClusters, " clusters found for resolution ",
+                resolutionsTested, collapse = "\n"
+            ))
             message(
                 "Determined ", bestRes,
                 " as the optimal clustering resolution. This is set as default."
             )
-        }
-
-        if(verbose) {
             message("Clustering DONE")
         }
 
         return(x)
     }
 
-#' Mean silhouette width of a clustering
+#' Check the input of clusterGeneSets()
+#'
+#' @return The unique resolutions.
+#' @keywords internal
+#' @noRd
+checkClusterInput <- function(x, resolution, K) {
+    if (!inherits(x, "gsList")) {
+        stop("'x' should be a gsList object.")
+    }
+
+    if (!is.numeric(resolution) || !length(resolution) ||
+        anyNA(resolution) || any(!is.finite(resolution)) ||
+        any(resolution <= 0)) {
+        stop("'resolution' should be a vector of positive numbers.")
+    }
+
+    nGeneSets <- ncol(x@membership)
+    if (nGeneSets <= 50) {
+        stop(
+            "More than 50 gene sets are needed for clustering; got ",
+            nGeneSets, "."
+        )
+    }
+
+    if (length(K) != 1L) {
+        stop("'K' should be NA or a single whole number.")
+    }
+    if (!is.na(K)) {
+        if (!is.numeric(K) || K != round(K) || K < 2 || K >= nGeneSets) {
+            stop(
+                "'K' should be NA or a whole number between 2 and the ",
+                "number of gene sets minus 1 (", nGeneSets - 1, ")."
+            )
+        }
+    }
+
+    unique(resolution)
+}
+
+#' LSI embedding, UMAP and SNN graph of the gene sets
+#'
+#' @param membership Sparse genes x gene-sets matrix.
+#' @param k Number of nearest neighbors.
+#' @param verbose Logical.
+#' @return A list with the Seurat object (`seurat`), holding the LSI and UMAP
+#'   reductions and the SNN graph, and the LSI elbow (`elbowCutoff`).
+#' @keywords internal
+#' @noRd
+buildGeneSetGraph <- function(membership, k, verbose = TRUE) {
+    # Seurat replaces underscores in feature (gene) names and warns; the
+    # gene names of the Seurat object are not used, so that warning is muffled
+    seuratObj <- withCallingHandlers(
+        Seurat::CreateSeuratObject(counts = membership, assay = "GSEA"),
+        warning = function(w) {
+            if (grepl("underscores", conditionMessage(w), fixed = TRUE)) {
+                invokeRestart("muffleWarning")
+            }
+        }
+    )
+
+    # TF-IDF + truncated SVD
+    seuratObj <- runLSI(seuratObj, verbose = verbose)
+    elbowCutoff <- kvsElbow(variance = seuratObj@reductions$lsi@stdev)$
+        elbow_cutoff
+
+    # RunUMAP() reseeds the global RNG; keep the user's random numbers.
+    # The option turns off the notice that older Seurat 5 releases give
+    # about the default UMAP method; newer releases do not give it.
+    seuratObj <- withr::with_preserve_seed(
+        withr::with_options(
+            list(Seurat.warn.umap.uwot = FALSE),
+            Seurat::RunUMAP(
+                seuratObj,
+                reduction = "lsi",
+                dims = 2:elbowCutoff,
+                verbose = FALSE
+            )
+        )
+    )
+
+    if (verbose) {
+        message("Using K = ", k, " nearest neighbors.")
+    }
+
+    seuratObj <- Seurat::FindNeighbors(
+        object = seuratObj,
+        reduction = 'lsi',
+        dims = 2:elbowCutoff,
+        annoy.metric = "cosine",
+        k.param = k,
+        compute.SNN = TRUE,
+        verbose = FALSE
+    )
+
+    list(seurat = seuratObj, elbowCutoff = elbowCutoff)
+}
+
+#' Louvain clustering of the SNN graph at several resolutions
+#'
+#' One resolution at a time, so a failing one (e.g. a very high one) is
+#' skipped.
+#'
+#' @return A list with the Seurat object with one `GSEA_snn_res.<res>`
+#'   metadata column per resolution (`seurat`), the resolutions that worked
+#'   (`resolutions`) and their numbers of clusters (`nClusters`).
+#' @keywords internal
+#' @noRd
+clusterResolutions <- function(seuratObj, resolution, verbose = TRUE) {
+    snnGraph <- seuratObj@graphs$GSEA_snn
+
+    resolutionsTested <- numeric(0)
+    nClusters <- integer(0)
+    failures <- character(0)
+    for (localRes in resolution) {
+        clusters <- tryCatch(
+            withCallingHandlers(
+                Seurat::FindClusters(
+                    object = snnGraph,
+                    resolution = localRes,
+                    algorithm = 1,
+                    verbose = verbose
+                ),
+                # Seurat warns this just before it fails at very high
+                # resolutions; the error is reported below
+                warning = function(w) {
+                    if (grepl("no non-missing arguments to max",
+                        conditionMessage(w), fixed = TRUE)) {
+                        invokeRestart("muffleWarning")
+                    }
+                }
+            ),
+            error = function(e) e
+        )
+
+        if (inherits(clusters, "error")) {
+            failures[as.character(localRes)] <- conditionMessage(clusters)
+            if (verbose) {
+                message(
+                    "Resolution ", localRes, " failed (",
+                    conditionMessage(clusters), ") - skipping."
+                )
+            }
+            next
+        }
+
+        # Ids start at 0 with numeric level order
+        clusterFactor <- numericClusterFactor(clusters[colnames(snnGraph), 1])
+        seuratObj@meta.data[[resolutionColumnName(localRes)]] <- clusterFactor
+
+        resolutionsTested <- c(resolutionsTested, localRes)
+        nClusters <- c(nClusters, nlevels(clusterFactor))
+    }
+
+    if (!length(resolutionsTested)) {
+        failureLines <- paste0(
+            "  resolution ", names(failures), ": ", failures,
+            collapse = "\n"
+        )
+        stop("Clustering failed for every resolution:\n", failureLines)
+    }
+
+    list(
+        seurat = seuratObj,
+        resolutions = resolutionsTested,
+        nClusters = nClusters
+    )
+}
+
+#' Silhouette scores of every clustered resolution
+#'
+#' @return A list with the per-cluster mean (`cluster`) and the mean over gene
+#'   sets (`geneSet`) of the silhouette widths, one value per resolution.
+#' @keywords internal
+#' @noRd
+resolutionSilhouettes <- function(seuratObj, resolutions) {
+    snn <- seuratObj@graphs$GSEA_snn
+    scores <- vapply(resolutions, function(localRes) {
+        clusters <- seuratObj@meta.data[[resolutionColumnName(localRes)]]
+        silhouetteScore(clusters[match(colnames(snn), colnames(seuratObj))],
+            snn)
+    }, numeric(2))
+
+    list(cluster = scores[1, ], geneSet = scores[2, ])
+}
+
+#' Choose the resolution with the highest silhouette score
+#'
+#' Warns when the best resolution is the lowest or highest one tested, since a
+#' resolution outside the tested range may then score higher.
+#'
+#' @param resolutions Resolutions that were clustered.
+#' @param scores Their silhouette scores; `NA` is never chosen.
+#' @return The selected resolution.
+#' @keywords internal
+#' @noRd
+selectResolution <- function(resolutions, scores) {
+    if (all(is.na(scores))) {
+        warning(
+            "The silhouette score could not be computed for any ",
+            "resolution; using resolution ", resolutions[1], " as default.",
+            call. = FALSE
+        )
+        return(resolutions[1])
+    }
+
+    bestRes <- resolutions[which.max(scores)]
+
+    if (length(resolutions) > 1) {
+        if (bestRes == min(resolutions)) {
+            warning(
+                "The selected resolution (", bestRes, ") is the lowest one ",
+                "tested, so a lower resolution may have a higher silhouette ",
+                "score. Consider adding lower resolutions, e.g. 'resolution = ",
+                "c(", signif(bestRes / 4, 2), ", ", signif(bestRes / 2, 2),
+                ", ", bestRes, ", ...)'.",
+                call. = FALSE
+            )
+        } else if (bestRes == max(resolutions)) {
+            warning(
+                "The selected resolution (", bestRes, ") is the highest one ",
+                "tested, so a higher resolution may have a higher silhouette ",
+                "score. Consider adding higher resolutions, e.g. ",
+                "'resolution = c(..., ", bestRes, ", ", signif(bestRes * 1.5, 2),
+                ", ", signif(bestRes * 2, 2), ")'.",
+                call. = FALSE
+            )
+        }
+    }
+
+    bestRes
+}
+
+#' Silhouette widths of a clustering of the SNN graph
+#'
+#' Exact silhouette widths with the distance `1 - SNN`, computed from the
+#' sparse graph: the mean distance of a gene set to a cluster only needs the
+#' sum of its SNN similarities to the members of that cluster, so no dense
+#' N x N matrix is made. Gives the same widths as
+#' `cluster::silhouette(clusters, dmatrix = as.matrix(1 - snn))`: a gene set
+#' alone in its cluster has width 0.
+#'
+#' @param clusters Cluster of each gene set, in the order of the graph.
+#' @param snn The SNN graph (sparse, symmetric, values in `[0, 1]`).
+#' @return The silhouette width of each gene set.
+#' @keywords internal
+#' @noRd
+silhouetteWidths <- function(clusters, snn) {
+    clusters <- as.integer(factor(clusters))
+    n <- length(clusters)
+    k <- max(clusters)
+    sizes <- tabulate(clusters, k)
+
+    indicator <- Matrix::sparseMatrix(
+        i = seq_len(n), j = clusters, x = 1, dims = c(n, k)
+    )
+    # Sum of the similarities of each gene set to the members of each cluster
+    clusterSims <- methods::as(
+        methods::as(snn, "CsparseMatrix") %*% indicator, "TsparseMatrix"
+    )
+    rows <- clusterSims@i + 1L
+    cols <- clusterSims@j + 1L
+    sums <- clusterSims@x
+    isOwn <- cols == clusters[rows]
+
+    # a: mean distance to the other members of the own cluster
+    ownSum <- numeric(n)
+    ownSum[rows[isOwn]] <- sums[isOwn]
+    ownSize <- sizes[clusters]
+    a <- 1 - (ownSum - unname(Matrix::diag(snn))) / (ownSize - 1)
+
+    # b: smallest mean distance to another cluster; a cluster without any
+    # SNN link is at distance 1
+    otherRows <- rows[!isOwn]
+    otherDist <- 1 - sums[!isOwn] / sizes[cols[!isOwn]]
+    b <- rep(Inf, n)
+    if (length(otherDist)) {
+        minDist <- tapply(otherDist, otherRows, min)
+        b[as.integer(names(minDist))] <- minDist
+    }
+    nLinked <- tabulate(otherRows, n)
+    b[nLinked < k - 1] <- pmin(b[nLinked < k - 1], 1)
+
+    widths <- (b - a) / pmax(a, b)
+    widths[ownSize == 1 | pmax(a, b) == 0] <- 0
+    widths
+}
+
+#' Silhouette scores of a clustering
 #'
 #' Internal helper for `clusterGeneSets()`.
 #'
-#' @param clusters Integer cluster ids, one per gene set.
-#' @param distMatrix Dense distance matrix between the gene sets.
-#' @return The mean of the per-cluster average silhouette widths; 0 for a
-#'   single cluster and `NA` when the silhouette is not defined.
+#' @param clusters Cluster of each gene set, in the order of the graph.
+#' @param snn The SNN graph.
+#' @return A numeric vector of length 2: the mean of the per-cluster average
+#'   silhouette widths (used to choose the resolution) and the mean over all
+#'   gene sets. Both are 0 for a single cluster and `NA` when the silhouette
+#'   is not defined (every gene set in its own cluster).
 #' @keywords internal
-silhouetteScore <- function(clusters, distMatrix) {
+#' @noRd
+silhouetteScore <- function(clusters, snn) {
     nClusters <- length(unique(clusters))
     if (nClusters == 1) {
-        return(0)
+        return(c(0, 0))
     }
     if (nClusters >= length(clusters)) {
-        return(NA_real_)
+        return(c(NA_real_, NA_real_))
     }
 
-    sil <- tryCatch(
-        cluster::silhouette(x = clusters, dmatrix = distMatrix),
-        error = function(e) NA
-    )
-    if (!inherits(sil, "silhouette")) {
-        return(NA_real_)
-    }
-
-    mean(summary(sil)$clus.avg.widths)
+    widths <- silhouetteWidths(clusters, snn)
+    clusterMeans <- tapply(widths, as.integer(factor(clusters)), mean)
+    c(mean(clusterMeans), mean(widths))
 }

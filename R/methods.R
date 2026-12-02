@@ -3,7 +3,7 @@
 setMethod("show", "gsList", function(object) {
     nGeneSets <- dplyr::n_distinct(object@enrichmentScore$pathway)
     nSources <- dplyr::n_distinct(object@enrichmentScore$source)
-    isClustered <- length(object@cluster) > 0
+    isClustered <- !is.null(object@cluster)
 
     summaryLine <- paste0(
         'A gsList object with ', nGeneSets, ' gene sets from ',
@@ -32,6 +32,19 @@ setMethod("show", "gsList", function(object) {
         if (!is.null(meta$selected_resolution)) {
             cat(
                 "  selected resolution: ", meta$selected_resolution, "\n",
+                sep = ""
+            )
+        }
+        if (isClustered && length(meta$resolutions_tested)) {
+            resolutionTable <- getResolutions(object)
+            cat(
+                "  resolutions tested (clusters): ",
+                paste0(
+                    resolutionTable$resolution, " (",
+                    resolutionTable$nClusters, ")",
+                    collapse = ", "
+                ),
+                "\n",
                 sep = ""
             )
         }

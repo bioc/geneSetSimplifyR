@@ -34,11 +34,41 @@ workflow (unless specified in subsequent functions).
 Cluster gene sets
 }
 \details{
-More than 50 gene sets are needed. The LSI uses up to 50
-dimensions (fewer when there are fewer genes); the first one,
-which mostly reflects gene-set size, is always left out. The gene sets
-are clustered with the Louvain algorithm (\code{Seurat::FindClusters()}) on
-the shared nearest neighbor (SNN) graph; see \code{\link[=getSNN]{getSNN()}} to get the graph.
+More than 50 gene sets are needed. The steps are:
+\enumerate{
+\item The gene x gene-set membership matrix is weighted by term
+frequency-inverse document frequency (TF-IDF; the first method of
+\code{Signac::RunTFIDF()}) and reduced by latent semantic indexing (LSI,
+a truncated SVD) to up to 50 dimensions (fewer when there are fewer
+genes). The first dimension, which mostly reflects gene-set size, is
+left out, and the dimensions up to the elbow of the scree curve are
+used.
+\item A K-nearest-neighbor graph with the cosine distance, and from it
+a shared nearest neighbor (SNN) graph, are built on these dimensions
+(\code{Seurat::FindNeighbors()}); see \code{\link[=getSNN]{getSNN()}} to get the graph.
+\item The SNN graph is clustered with the Louvain algorithm
+(\code{Seurat::FindClusters()}) at each resolution.
+\item The resolution with the highest silhouette score is selected (see
+below). The UMAP of the LSI dimensions is computed for plotting.
+}
+
+\strong{Silhouette score.} The silhouette width of a gene set compares its
+mean distance to the other gene sets of its cluster with its mean distance
+to the closest other cluster, using the distance \code{1 - SNN}. The score of a
+resolution is the mean of the per-cluster average widths, so that every
+cluster counts equally: with the mean over all gene sets, a resolution
+can score high only because it separates a few large clusters well, while
+the small clusters, which hold the specific themes, are poorly separated.
+Both scores are stored; see \code{\link[=getResolutions]{getResolutions()}} and \code{\link[=silhouetteScores]{silhouetteScores()}}.
+They are computed exactly from the sparse SNN graph.
+
+\strong{Edge of the grid.} If the selected resolution is the lowest or the
+highest one tested, a warning suggests extending \code{resolution}, since a
+resolution outside the tested range may score higher.
+
+\strong{Input order.} The gene sets and genes are sorted by name in
+\code{\link[=initializeList]{initializeList()}}, so the clusters do not depend on the order of the
+input.
 
 Clustering does not change the random number stream of the R session:
 the UMAP restores it afterwards.
@@ -57,4 +87,8 @@ gsListObject <- clusterGeneSets(
     resolution = c(0.6, 1.1),
     verbose = FALSE
 )
+}
+\seealso{
+\code{\link[=getResolutions]{getResolutions()}}, \code{\link[=silhouetteScores]{silhouetteScores()}}, \code{\link[=getEmbedding]{getEmbedding()}},
+\code{\link[=getSNN]{getSNN()}}
 }
