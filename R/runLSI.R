@@ -159,7 +159,7 @@ truncatedSVD <- function(A, n, verbose = TRUE) {
         return(result)
     }
 
-    if (requireNamespace("RSpectra", quietly = TRUE)) {
+    if (hasRSpectra()) {
         if (verbose) {
             message(
                 "The LSI did not converge with irlba (",
@@ -178,6 +178,13 @@ truncatedSVD <- function(A, n, verbose = TRUE) {
         )
     }
     denseSVD(A, n)
+}
+
+#' Whether RSpectra is installed (a function, so tests can replace it)
+#' @keywords internal
+#' @noRd
+hasRSpectra <- function() {
+    requireNamespace("RSpectra", quietly = TRUE)
 }
 
 #' Exact SVD via base::svd(), truncated to n components
