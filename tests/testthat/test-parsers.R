@@ -12,9 +12,9 @@ test_that("parseFgsea keeps significant pathways and p-values", {
     )
     expect_equal(nrow(parsed$geneSetsDF), 15)
     expect_true(all(c("pval", "padj") %in% names(parsed$geneSetsDF)))
-    expect_named(parsed$geneSetsList, parsed$geneSetsDF$pathway)
+    expect_named(parsed$geneSets, parsed$geneSetsDF$pathway)
 
-    g <- initializeList(parsed$geneSetsList, parsed$geneSetsDF, verbose = FALSE)
+    g <- initializeList(parsed$geneSets, parsed$geneSetsDF, verbose = FALSE)
     expect_false(all(is.na(g@enrichmentScore$nlog10pval)))
 })
 
@@ -39,7 +39,7 @@ test_that("parsePairedGSEA makes one source per block", {
         padj_splicing = 0.01,
         enrichment_score_splicing = -1
     )
-    parsed <- parsePairedGSEA(ora, exampleGeneSets, cutoff_paired = NULL)
+    parsed <- parsePairedGSEA(ora, exampleGeneSets, cutoffPaired = NULL)
     expect_equal(sort(unique(parsed$geneSetsDF$source)),
         c("expression", "splicing"))
     expect_equal(nrow(parsed$geneSetsDF), 30)
@@ -49,7 +49,7 @@ test_that("parsePairedGSEA makes one source per block", {
 test_that("getGeneSets returns Entrez ids", {
     skip_on_cran()
     skip_if_not_installed("msigdbr", "10.0.0")
-    sets <- getGeneSets(collection = "H", gene_id_type = "entrez_gene")
+    sets <- getGeneSets(collection = "H", geneIdType = "entrez_gene")
     expect_type(sets[[1]], "character")
     expect_true(all(grepl("^[0-9]+$", sets[[1]])))
 })

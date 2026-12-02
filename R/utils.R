@@ -44,7 +44,7 @@ numericClusterFactor <- function(x) {
 #'     single factor level. Those clusters keep their id prefix instead.
 #' }
 #'
-#' @param geneSetsList A labeled 'gsList' object.
+#' @param x A labeled 'gsList' object.
 #' @param resolutionColumn Name of the resolution, e.g. `"GSEA_snn_res.1"`.
 #' @param clusterIds Character vector of cluster ids to label, in the desired
 #'   output order (typically `levels(active.ident)`).
@@ -52,12 +52,12 @@ numericClusterFactor <- function(x) {
 #' @return Character vector of labels, one per element of `clusterIds`.
 #' @keywords internal
 alignedClusterLabels <- function(
-    geneSetsList,
+    x,
     resolutionColumn,
     clusterIds,
     removeClusterId = FALSE
     ) {
-    labelTable <- geneSetsList@labels[[resolutionColumn]][["labelsDefault"]]
+    labelTable <- x@labels[[resolutionColumn]][["labelsDefault"]]
 
     if (is.null(labelTable)) {
         stop(
@@ -121,13 +121,13 @@ resolutionColumnName <- function(resolution) {
 
 #' Resolution columns available in a clustered gsList
 #'
-#' @param geneSetsList A clustered 'gsList' object.
+#' @param x A clustered 'gsList' object.
 #' @return Character vector of `GSEA_snn_res.<res>` column names.
 #' @keywords internal
-availableResolutionColumns <- function(geneSetsList) {
+availableResolutionColumns <- function(x) {
     grep(
         "^GSEA_snn_res\\.",
-        names(geneSetsList@cluster@meta.data),
+        names(x@cluster@meta.data),
         value = TRUE
     )
 }
@@ -139,12 +139,12 @@ availableResolutionColumns <- function(geneSetsList) {
 #' used: the one last set by `updateClusterLabels()` or `updateResolution()`,
 #' or the optimal resolution found by `clusterGeneSets()` if neither was used.
 #'
-#' @param geneSetsList A clustered 'gsList' object.
+#' @param x A clustered 'gsList' object.
 #' @param resolution `NULL` or a single resolution that was clustered.
 #' @return The name of the resolution column, e.g. `"GSEA_snn_res.1.1"`.
 #' @keywords internal
-resolveResolutionColumn <- function(geneSetsList, resolution = NULL) {
-    available <- availableResolutionColumns(geneSetsList)
+resolveResolutionColumn <- function(x, resolution = NULL) {
+    available <- availableResolutionColumns(x)
 
     if (!is.null(resolution)) {
         resolutionNumber <- suppressWarnings(as.numeric(resolution))
@@ -163,35 +163,35 @@ resolveResolutionColumn <- function(geneSetsList, resolution = NULL) {
         return(resolutionColumn)
     }
 
-    activeColumn <- geneSetsList@metadata$active_resolution
+    activeColumn <- x@metadata$active_resolution
     if (!is.null(activeColumn) && activeColumn %in% available) {
         return(activeColumn)
     }
 
-    return(geneSetsList@cluster@meta.data$best_cluster_res[1])
+    return(x@cluster@meta.data$best_cluster_res[1])
 }
 
 #' Check that a gsList is clustered (and optionally labeled)
 #'
-#' @param geneSetsList Object to check.
+#' @param x Object to check.
 #' @param needLabels Whether labels from `labelClusters()` are required.
 #' @return `invisible(TRUE)`; errors otherwise.
 #' @keywords internal
-checkGsList <- function(geneSetsList, needLabels = TRUE) {
-    if (!inherits(geneSetsList, "gsList")) {
-        stop("'geneSetsList' should be a gsList object.")
+checkGsList <- function(x, needLabels = TRUE) {
+    if (!inherits(x, "gsList")) {
+        stop("'x' should be a gsList object.")
     }
 
-    if (length(geneSetsList@cluster) == 0) {
+    if (length(x@cluster) == 0) {
         stop(
-            "No clustering performed for 'geneSetsList'. ",
+            "No clustering performed for 'x'. ",
             "Please run 'clusterGeneSets()' and 'labelClusters()' first."
         )
     }
 
-    if (needLabels && length(geneSetsList@labels) == 0) {
+    if (needLabels && length(x@labels) == 0) {
         stop(
-            "No labels created for 'geneSetsList'. ",
+            "No labels created for 'x'. ",
             "Please run 'labelClusters()' first."
         )
     }
@@ -206,38 +206,38 @@ checkGsList <- function(geneSetsList, needLabels = TRUE) {
 #' `removeClusterId = TRUE`). Only the returned copy is changed, so plotting a
 #' different resolution never alters the user's object.
 #'
-#' @param geneSetsList A labeled 'gsList' object.
+#' @param x A labeled 'gsList' object.
 #' @param resolution `NULL` (the active resolution) or a clustered resolution.
 #' @param removeClusterId Logical. Drop the `"<id>: "` prefix from the labels.
 #' @return The 'gsList' object with updated identities.
 #' @keywords internal
 changeUsedResolution <- function(
-    geneSetsList,
+    x,
     resolution = NULL,
     removeClusterId = FALSE
     ) {
-    resolutionColumn <- resolveResolutionColumn(geneSetsList, resolution)
+    resolutionColumn <- resolveResolutionColumn(x, resolution)
 
-    Seurat::Idents(geneSetsList@cluster) <-
-        geneSetsList@cluster@meta.data[[resolutionColumn]]
+    Seurat::Idents(x@cluster) <-
+        x@cluster@meta.data[[resolutionColumn]]
 
     currentClusterLabels <-
-        levels(geneSetsList@cluster@active.ident)
+        levels(x@cluster@active.ident)
 
     # Match labels to levels by cluster id (see alignedClusterLabels())
     defaultLabels <- alignedClusterLabels(
-        geneSetsList = geneSetsList,
+        x = x,
         resolutionColumn = resolutionColumn,
         clusterIds = currentClusterLabels,
         removeClusterId = removeClusterId
     )
 
-    geneSetsList@cluster@active.ident <- relabelFactor(
-        x = geneSetsList@cluster@active.ident,
+    x@cluster@active.ident <- relabelFactor(
+        x = x@cluster@active.ident,
         from = currentClusterLabels,
         to = defaultLabels
     )
-    return(geneSetsList)
+    return(x)
 }
 
 #' Cluster names to highlight in a plot
@@ -245,14 +245,14 @@ changeUsedResolution <- function(
 #' Internal helper. Translates cluster numbers into the cluster names shown in
 #' the plot of the given resolution.
 #'
-#' @param geneSetsList A labeled 'gsList' object.
+#' @param x A labeled 'gsList' object.
 #' @param resolution `NULL` (the active resolution) or a clustered resolution.
 #' @param highlightClusterNo Numeric vector of cluster numbers, or `NULL`.
 #' @param removeClusterId Logical. Whether the plot drops the `"<id>: "` prefix.
 #' @return Character vector of cluster names (empty when nothing to highlight).
 #' @keywords internal
 highlightedClusterNames <- function(
-    geneSetsList,
+    x,
     resolution,
     highlightClusterNo,
     removeClusterId
@@ -261,8 +261,8 @@ highlightedClusterNames <- function(
         return(character(0))
     }
 
-    resolutionColumn <- resolveResolutionColumn(geneSetsList, resolution)
-    clusterIds <- levels(geneSetsList@cluster@meta.data[[resolutionColumn]])
+    resolutionColumn <- resolveResolutionColumn(x, resolution)
+    clusterIds <- levels(x@cluster@meta.data[[resolutionColumn]])
     highlightClusterNo <- as.character(highlightClusterNo)
 
     unknown <- setdiff(highlightClusterNo, clusterIds)
@@ -275,7 +275,7 @@ highlightedClusterNames <- function(
     }
 
     allNames <- alignedClusterLabels(
-        geneSetsList = geneSetsList,
+        x = x,
         resolutionColumn = resolutionColumn,
         clusterIds = clusterIds,
         removeClusterId = removeClusterId
@@ -289,7 +289,7 @@ highlightedClusterNames <- function(
 #'   when their `resolution` argument is `NULL`. It replaces the optimal
 #'   resolution found by `clusterGeneSets()` as the default.
 #'
-#' @param geneSetsList 'gsList' object that has been clustered and labeled.
+#' @param x 'gsList' object that has been clustered and labeled.
 #' @param resolution Numeric. The clustering resolution to use as the new
 #'   default. It must have been used as a resolution in `clusterGeneSets()`.
 #'
@@ -301,27 +301,27 @@ highlightedClusterNames <- function(
 #' gsListObject <- updateResolution(exampleGsList, 0.6)
 #' extractResolution(gsListObject)
 updateResolution <- function(
-    geneSetsList,
+    x,
     resolution
     ) {
-    checkGsList(geneSetsList)
+    checkGsList(x)
     if (missing(resolution) || is.null(resolution)) {
         stop("'resolution' should be a single number.")
     }
 
-    resolutionColumn <- resolveResolutionColumn(geneSetsList, resolution)
+    resolutionColumn <- resolveResolutionColumn(x, resolution)
 
-    geneSetsList@cluster$best_cluster_res <- resolutionColumn
-    geneSetsList@metadata$selected_resolution <- as.numeric(resolution)
-    geneSetsList@metadata$active_resolution <- resolutionColumn
+    x@cluster$best_cluster_res <- resolutionColumn
+    x@metadata$selected_resolution <- as.numeric(resolution)
+    x@metadata$active_resolution <- resolutionColumn
 
-    geneSetsList <- changeUsedResolution(
-        geneSetsList = geneSetsList,
+    x <- changeUsedResolution(
+        x = x,
         resolution = NULL,
         removeClusterId = FALSE
     )
 
-    return(geneSetsList)
+    return(x)
 }
 
 #' Extract the resolution currently used by default
@@ -331,7 +331,7 @@ updateResolution <- function(
 #'   resolution found by `clusterGeneSets()`, unless it was changed with
 #'   `updateResolution()` or `updateClusterLabels(resolution = ...)`.
 #'
-#' @param geneSetsList 'gsList' object that has been clustered with the
+#' @param x 'gsList' object that has been clustered with the
 #'   'clusterGeneSets()' function.
 #'
 #' @return The default resolution, as a number.
@@ -341,11 +341,11 @@ updateResolution <- function(
 #' data(exampleGsList)
 #' extractResolution(exampleGsList)
 extractResolution <- function(
-    geneSetsList
+    x
     ) {
-    checkGsList(geneSetsList, needLabels = FALSE)
+    checkGsList(x, needLabels = FALSE)
 
-    res <- resolveResolutionColumn(geneSetsList, NULL) %>%
+    res <- resolveResolutionColumn(x, NULL) %>%
         sub(pattern = "^GSEA_snn_res\\.", replacement = "") %>%
         as.numeric()
 
@@ -367,12 +367,12 @@ extractResolution <- function(
 #' p-values, while a single explicitly named column that cannot be plotted
 #' errors rather than silently showing something else.
 #'
-#' @param geneSetsList A 'gsList' object.
+#' @param x A 'gsList' object.
 #' @param plotFrom Name(s) of the column(s) in the `enrichmentScore` slot to
 #'   plot, e.g. `'enrichment_score'`.
 #' @return A single column name.
 #' @keywords internal
-validatePlotFrom <- function(geneSetsList, plotFrom) {
+validatePlotFrom <- function(x, plotFrom) {
     if (!is.character(plotFrom) || !length(plotFrom) || anyNA(plotFrom)) {
         stop(
             "'plotFrom' should be a character vector with the name of a ",
@@ -382,7 +382,7 @@ validatePlotFrom <- function(geneSetsList, plotFrom) {
 
     plotFrom <- unique(plotFrom)
 
-    enrichmentDF <- geneSetsList@enrichmentScore
+    enrichmentDF <- x@enrichmentScore
 
     problems <- vapply(
         plotFrom,
@@ -461,7 +461,7 @@ quoteAndCollapse <- function(x) {
 #' `enrichment mean` column of `extractTable()` so the summary can follow
 #' `summaryStat`.
 #'
-#' @param geneSetsList A labeled 'gsList' object.
+#' @param x A labeled 'gsList' object.
 #' @param resolution `NULL` (the active resolution) or a clustered resolution.
 #' @param scoreColumn Name of the column in the `enrichmentScore` slot to
 #'   summarize, e.g. `'enrichment_score'` or `'nlog10pval'`. Should already have
@@ -474,7 +474,7 @@ quoteAndCollapse <- function(x) {
 #'   including gene sets without a value), arranged by cluster.
 #' @keywords internal
 summarizeEnrichment <- function(
-    geneSetsList,
+    x,
     resolution = NULL,
     scoreColumn = 'enrichment_score',
     summaryStat = 'mean',
@@ -489,7 +489,7 @@ summarizeEnrichment <- function(
     )
 
     enrichmentTable <- extractTable(
-        geneSetsList = geneSetsList,
+        x = x,
         resolution = resolution,
         summarize = FALSE,
         removeClusterId = removeClusterId
@@ -576,11 +576,11 @@ enrichmentSummaryLabel <- function(
 
 
 countConditions <- function(
-    geneSetsList
+    x
     ) {
     nCond <- 'Not assigned'
 
-    condCount <- dplyr::n_distinct(geneSetsList@enrichmentScore$source)
+    condCount <- dplyr::n_distinct(x@enrichmentScore$source)
 
     if( condCount >= 3 ) {
         nCond <- '3+'
@@ -636,11 +636,11 @@ boldLabels <- function(labels, labelsToBold) {
 #'   \itemize{
 #'     \item Inspecting the gene members of specific pathways (e.g. the top
 #'       pathways from a cluster after running the workflow).
-#'     \item Building a `geneSetsList` from scratch without going through
+#'     \item Building a list of gene sets (`geneSets`) from scratch without going through
 #'       `pairedGSEA::prepare_msigdb()`.
 #'   }
 #'
-#' @param pathway_names Character vector of MSigDB pathway names
+#' @param pathwayNames Character vector of MSigDB pathway names
 #'   (i.e. `gs_name` values). If `NULL` (default), all pathways in the
 #'   requested collection/subcollection are returned.
 #' @param species Species, passed to `msigdbr::msigdbr()`. Default
@@ -649,7 +649,7 @@ boldLabels <- function(labels, labelsToBold) {
 #'   `"C5"`.
 #' @param subcollection Optional MSigDB sub-collection (e.g. `"GO:BP"`).
 #'   `NULL` (default) returns the full collection.
-#' @param gene_id_type Which gene identifier to use for the returned vectors.
+#' @param geneIdType Which gene identifier to use for the returned vectors.
 #'   One of `"ensembl_gene"` (default), `"gene_symbol"`, or `"entrez_gene"`.
 #'
 #' @return A named list where each element is a character vector of gene IDs
@@ -659,13 +659,13 @@ boldLabels <- function(labels, labelsToBold) {
 #' \donttest{
 #' if (requireNamespace("msigdbr", quietly = TRUE)) {
 #'     # Hallmark gene sets (gene symbols)
-#'     hallmark <- getGeneSets(collection = "H", gene_id_type = "gene_symbol")
+#'     hallmark <- getGeneSets(collection = "H", geneIdType = "gene_symbol")
 #'
 #'     # Just the genes of two specific pathways
 #'     twoSets <- getGeneSets(
-#'         pathway_names = c("HALLMARK_APOPTOSIS", "HALLMARK_HYPOXIA"),
+#'         pathwayNames = c("HALLMARK_APOPTOSIS", "HALLMARK_HYPOXIA"),
 #'         collection = "H",
-#'         gene_id_type = "gene_symbol"
+#'         geneIdType = "gene_symbol"
 #'     )
 #'     lengths(twoSets)
 #' }
@@ -673,13 +673,13 @@ boldLabels <- function(labels, labelsToBold) {
 #'
 #' @export
 getGeneSets <- function(
-    pathway_names = NULL,
+    pathwayNames = NULL,
     species       = "Homo sapiens",
     collection    = "C5",
     subcollection = NULL,
-    gene_id_type  = c("ensembl_gene", "gene_symbol", "entrez_gene")
+    geneIdType  = c("ensembl_gene", "gene_symbol", "entrez_gene")
     ) {
-    gene_id_type <- match.arg(gene_id_type)
+    geneIdType <- match.arg(geneIdType)
 
     if (!requireNamespace("msigdbr", quietly = TRUE)) {
         stop(
@@ -708,7 +708,7 @@ getGeneSets <- function(
     }
 
     # msigdbr >= 10 calls the Entrez gene id column 'ncbi_gene'
-    idColumn <- if (gene_id_type == "entrez_gene") "ncbi_gene" else gene_id_type
+    idColumn <- if (geneIdType == "entrez_gene") "ncbi_gene" else geneIdType
     if (!idColumn %in% colnames(tib)) {
         stop(
             "Column '", idColumn, "' not found in msigdbr output. ",
@@ -719,15 +719,15 @@ getGeneSets <- function(
         )
     }
 
-    if (!is.null(pathway_names)) {
-        keep <- tib$gs_name %in% pathway_names
+    if (!is.null(pathwayNames)) {
+        keep <- tib$gs_name %in% pathwayNames
         if (!any(keep)) {
             stop(
-                "None of the requested 'pathway_names' were found in the ",
+                "None of the requested 'pathwayNames' were found in the ",
                 "specified collection/subcollection."
             )
         }
-        missing <- setdiff(pathway_names, tib$gs_name[keep])
+        missing <- setdiff(pathwayNames, tib$gs_name[keep])
         if (length(missing)) {
             warning(
                 length(missing),

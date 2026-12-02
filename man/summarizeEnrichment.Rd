@@ -5,7 +5,7 @@
 \title{Summarize enrichment per cluster and source}
 \usage{
 summarizeEnrichment(
-  geneSetsList,
+  x,
   resolution = NULL,
   scoreColumn = "enrichment_score",
   summaryStat = "mean",
@@ -13,7 +13,7 @@ summarizeEnrichment(
 )
 }
 \arguments{
-\item{geneSetsList}{A labeled 'gsList' object.}
+\item{x}{A labeled 'gsList' object.}
 
 \item{resolution}{\code{NULL} (the active resolution) or a clustered resolution.}
 

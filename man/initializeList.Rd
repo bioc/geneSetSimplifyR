@@ -4,10 +4,10 @@
 \alias{initializeList}
 \title{Initialize gene sets list}
 \usage{
-initializeList(geneSetsList, geneSetsDF = NULL, verbose = TRUE)
+initializeList(geneSets, geneSetsDF = NULL, verbose = TRUE)
 }
 \arguments{
-\item{geneSetsList}{A list containing the gene sets to be analyzed. The name
+\item{geneSets}{A list containing the gene sets to be analyzed. The name
 of each element in the list should be a gene set and each element should
 contain the genes belonging to that gene set. Alternatively, the path to a
 GMT file with the gene sets (read with \code{\link[fgsea:gmtPathways]{fgsea::gmtPathways()}}).}
@@ -51,7 +51,7 @@ ids (\code{NA} or empty strings) are ignored.
 \examples{
 data(exampleGeneSets, exampleEnrichment)
 gsListObject <- initializeList(
-    geneSetsList = exampleGeneSets,
+    geneSets = exampleGeneSets,
     geneSetsDF = exampleEnrichment
 )
 gsListObject

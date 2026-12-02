@@ -5,28 +5,28 @@
 \title{Plot cluster tree}
 \usage{
 plotClustree(
-  geneSetsList,
-  node_alpha = 1,
-  node_text_size = 2.5,
-  node_size_range = c(4, 20),
-  edge_width = 0.7,
-  node_text_angle = 30,
+  x,
+  nodeAlpha = 1,
+  nodeTextSize = 2.5,
+  nodeSizeRange = c(4, 20),
+  edgeWidth = 0.7,
+  nodeTextAngle = 30,
   resolutionsToPlot = NULL
 )
 }
 \arguments{
-\item{geneSetsList}{'gsList' object with clusters and labels.}
+\item{x}{'gsList' object with clusters and labels.}
 
-\item{node_alpha}{Numeric value indicating the alpha of nodes}
+\item{nodeAlpha}{Numeric value indicating the alpha of nodes}
 
-\item{node_text_size}{Numeric value indicating node text size}
+\item{nodeTextSize}{Numeric value indicating node text size}
 
-\item{node_size_range}{Numeric vector with two values indicating the
+\item{nodeSizeRange}{Numeric vector with two values indicating the
 minimum and maximum point size of nodes, respectively}
 
-\item{edge_width}{Numeric value indicating the width of plotted edges}
+\item{edgeWidth}{Numeric value indicating the width of plotted edges}
 
-\item{node_text_angle}{Numeric value indicating the rotation of node labels}
+\item{nodeTextAngle}{Numeric value indicating the rotation of node labels}
 
 \item{resolutionsToPlot}{Resolutions to include in plot. Use NULL to plot
 all. Default is NULL}

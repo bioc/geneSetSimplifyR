@@ -4,10 +4,10 @@
 \alias{changeUsedResolution}
 \title{Set the cluster identities used for plotting}
 \usage{
-changeUsedResolution(geneSetsList, resolution = NULL, removeClusterId = FALSE)
+changeUsedResolution(x, resolution = NULL, removeClusterId = FALSE)
 }
 \arguments{
-\item{geneSetsList}{A labeled 'gsList' object.}
+\item{x}{A labeled 'gsList' object.}
 
 \item{resolution}{\code{NULL} (the active resolution) or a clustered resolution.}
 

@@ -146,7 +146,7 @@ data("exampleEnrichment")
 ```
 
 Your own gene sets can be read from a GMT file with `fgsea::gmtPathways()`, or
-the path to the GMT file can be passed directly as `geneSetsList` to
+the path to the GMT file can be passed directly as `geneSets` to
 `geneSetSimplifyR()`.
 
 Let's explore the data to see what it should look like
@@ -185,7 +185,7 @@ All functionality is wrapped into the *geneSetSimplifyR()* function:
 
 ```{r geneSetSimplifyR}
 exampleGsList <- geneSetSimplifyR(
-    geneSetsList = exampleGeneSets,
+    geneSets = exampleGeneSets,
     geneSetsDF = exampleEnrichment,
     # for a quick run - delete when running on real data
     resolution = c(0.1, 0.6, 1.1, 1.6),
@@ -243,7 +243,7 @@ To get an overview of the clusters the simplest visualization is a bar chart.
 
 ```{r barchart}
 plotBarchart(
-    geneSetsList = exampleGsList,
+    exampleGsList,
     highlightClusterNo = c(0,1)
 )
 ```
@@ -264,7 +264,7 @@ We can also visualize the gene-set clusters in a UMAP plot:
 
 ```{r umap highlight}
 plotUMAP(
-    geneSetsList = exampleGsList,
+    exampleGsList,
     highlightClusterNo = c(0,1),
     removeClusterId = TRUE,
     pointAlpha = 1 # because there are relatively few gene-sets here
@@ -285,7 +285,7 @@ counted once, as "Both":
 
 ```{r proportion}
 plotProportions(
-    geneSetsList = exampleGsList,
+    exampleGsList,
     highlightClusterNo = c(0,1),
     removeClusterId = TRUE
 )
@@ -297,7 +297,7 @@ set. The simplest visualization is a lollipop plot of each cluster's median
 
 ```{r enrichment}
 plotEnrichments(
-    geneSetsList = exampleGsList,
+    exampleGsList,
     highlightClusterNo = c(0,1),
     removeClusterId = TRUE
 )
@@ -311,7 +311,7 @@ enrichment score:
 
 ```{r enrichment mean}
 plotEnrichments(
-    geneSetsList = exampleGsList,
+    exampleGsList,
     plotFrom = 'enrichment_score',
     summaryStat = 'mean',
     removeClusterId = TRUE
@@ -323,7 +323,7 @@ p-values) in a violin plot:
 
 ```{r violin, warning=FALSE}
 plotViolin(
-    geneSetsList = exampleGsList,
+    exampleGsList,
     highlightClusterNo = c(0,1),
     removeClusterId = FALSE
 )
@@ -339,7 +339,7 @@ the sources by default (see the `scaleCols` argument):
 
 ```{r heatmap}
 plotHeatmap(
-    geneSetsList = exampleGsList,
+    exampleGsList,
     removeClusterId = TRUE
 )
 ```
@@ -349,7 +349,7 @@ average dendrogram:
 
 ```{r dendrogram, warning=FALSE}
 plotDendrogram(
-    geneSetsList = exampleGsList,
+    exampleGsList,
     removeClusterId = TRUE
 )
 ```
@@ -387,7 +387,7 @@ here resolution 0.6:
 
 ```{r umap new res}
 plotUMAP(
-    geneSetsList = exampleGsList,
+    exampleGsList,
     resolution = 0.6,
     pointAlpha = 1
 )
@@ -402,7 +402,7 @@ Let's try to update the default resolution:
 
 ```{r update res}
 exampleGsList <- updateResolution(
-    geneSetsList = exampleGsList,
+    exampleGsList,
     resolution = 0.6
 )
 
@@ -419,7 +419,7 @@ functionality to both explore and change cluster labels.
 
 ```{r plot labels, warning=FALSE, out.width="100%"}
 plotClusterLabels(
-    geneSetsList = exampleGsList,
+    exampleGsList,
     clusterNumber = 1,
     maxChar = 35 # shorten gene-set names to fit in vignette
 ) +
@@ -451,13 +451,13 @@ the gsList can be updated accordingly:
 
 ```{r update label, warning=FALSE}
 exampleGsList <- updateClusterLabels(
-    geneSetsList = exampleGsList,
+    exampleGsList,
     clusterNumber = 1,
     newClusterName = 'Serum Response'
 )
 
 plotUMAP(
-    geneSetsList = exampleGsList,
+    exampleGsList,
     pointAlpha = 1
 )
 ```
@@ -467,7 +467,7 @@ annotated to a cluster:
 
 ```{r extract full table, warning=FALSE}
 gsTable <- extractTable(
-    geneSetsList = exampleGsList,
+    exampleGsList,
     summarize = FALSE
 )
 
@@ -483,7 +483,7 @@ For reporting purposes this table can also be summarized:
 
 ```{r extract summary table, warning=FALSE}
 gsSummary <- extractTable(
-    geneSetsList = exampleGsList,
+    exampleGsList,
     summarize = TRUE
 )
 
@@ -499,7 +499,7 @@ pheatmap object) and `plotUMAP(interactive = TRUE)` (a plotly object):
 data("exampleGsList")
 
 p1 <- plotBarchart(
-    geneSetsList = exampleGsList,
+    exampleGsList,
     highlightClusterNo = c(0,1)
 )
 inherits(p1, "ggplot")
@@ -528,28 +528,28 @@ p1 +
 ## Convenience parsers for common GSEA tools
 
 `geneSetSimplifyR` ships small helpers that convert the output of popular
-enrichment-analysis tools into the `geneSetsList` + `geneSetsDF` pair
+enrichment-analysis tools into the `geneSets` + `geneSetsDF` pair
 `geneSetSimplifyR()` expects, so you don't have to reshape the data by hand:
 
 -   `parsePairedGSEA()` — parses a `pairedGSEA::paired_ora()` result. Each of
     the three blocks (`expression`, `splicing`, `paired`) is filtered by its own
-    padj cutoff (`cutoff_exp`, `cutoff_splicing`, `cutoff_paired`) and
+    padj cutoff (`cutoffExp`, `cutoffSplicing`, `cutoffPaired`) and
     contributes its surviving pathways as a separate `source`.
 -   `parseFgsea()` — parses a single `fgsea::fgsea()` (GSEA) or `fgsea::fora()`
     (ORA) result; filters by a `padj` cutoff and labels rows with a
     user-supplied `source` string. To combine several analyses into one
     multi-source clustering, run it once per analysis (with a distinct
     `source`), `rbind()` the resulting `geneSetsDF`s and combine the
-    `geneSetsList`s (e.g. `c(a, b)` followed by removing duplicated names).
+    gene-set lists (e.g. `c(a, b)` followed by removing duplicated names).
 -   `getGeneSets()` — fetches MSigDB gene sets (via
     [msigdbr](https://cran.r-project.org/package=msigdbr)) by collection /
-    sub-collection or by a vector of pathway names. Handy for building a
-    `geneSetsList` from scratch or for inspecting the members of specific
+    sub-collection or by a vector of pathway names. Handy for building
+    `geneSets` from scratch or for inspecting the members of specific
     pathways after clustering.
 
-The two parsers return a list with two elements, `geneSetsList` and
+The two parsers return a list with two elements, `geneSets` and
 `geneSetsDF`, ready to pass straight into `geneSetSimplifyR()`. `getGeneSets()`
-returns a named list of gene sets that can be used as `geneSetsList`. The next
+returns a named list of gene sets that can be used as `geneSets`. The next
 section runs `parseFgsea()` on `fgsea` results.
 
 See `?parsePairedGSEA`, `?parseFgsea`, and `?getGeneSets` for the full argument
@@ -601,7 +601,7 @@ Below, we use the ORA results to demonstrate this workflow.
 parsed <- parseFgsea(oraRes, examplePathways, cutoff=0.05)
 
 oraGsList <- geneSetSimplifyR(
-    geneSetsList = parsed$geneSetsList,
+    geneSets = parsed$geneSets,
     geneSetsDF   = parsed$geneSetsDF,
     verbose      = FALSE,
     removeFirstWord = TRUE # the names start with an id, e.g. 5990980_Cell_Cycle

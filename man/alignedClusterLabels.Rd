@@ -4,15 +4,10 @@
 \alias{alignedClusterLabels}
 \title{Build display labels aligned to a set of cluster ids}
 \usage{
-alignedClusterLabels(
-  geneSetsList,
-  resolutionColumn,
-  clusterIds,
-  removeClusterId = FALSE
-)
+alignedClusterLabels(x, resolutionColumn, clusterIds, removeClusterId = FALSE)
 }
 \arguments{
-\item{geneSetsList}{A labeled 'gsList' object.}
+\item{x}{A labeled 'gsList' object.}
 
 \item{resolutionColumn}{Name of the resolution, e.g. \code{"GSEA_snn_res.1"}.}
 

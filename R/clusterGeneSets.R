@@ -1,6 +1,6 @@
 #' Cluster gene sets
 #'
-#' @param geneSetsList 'gsList' object created with the 'initializeList()'
+#' @param x 'gsList' object created with the 'initializeList()'
 #'   function.
 #' @param resolution Vector with the desired clustering resolutions to use.
 #'   Higher number usually results in more clusters.
@@ -28,26 +28,26 @@
 #'
 #' @examples
 #' data(exampleGeneSets, exampleEnrichment)
-#' geneSetsList <- initializeList(
-#'     geneSetsList = exampleGeneSets,
+#' gsListObject <- initializeList(
+#'     geneSets = exampleGeneSets,
 #'     geneSetsDF = exampleEnrichment,
 #'     verbose = FALSE
 #' )
 #' gsListObject <- clusterGeneSets(
-#'     geneSetsList = geneSetsList,
+#'     gsListObject,
 #'     resolution = c(0.6, 1.1),
 #'     verbose = FALSE
 #' )
 clusterGeneSets <-
     function(
-        geneSetsList,
+        x,
         resolution = c(0.1, 0.3, 0.6, 1.1, 1.6, 2.1, 2.6, 3.1, 4.1, 5.1),
         K = NA,
         verbose = TRUE
         ) {
 
-        if (!inherits(geneSetsList, "gsList")) {
-            stop("'geneSetsList' should be a gsList object.")
+        if (!inherits(x, "gsList")) {
+            stop("'x' should be a gsList object.")
         }
 
         if (!is.numeric(resolution) || !length(resolution) ||
@@ -57,7 +57,7 @@ clusterGeneSets <-
         }
         resolution <- unique(resolution)
 
-        nGeneSets <- ncol(geneSetsList@genesetsDataframe)
+        nGeneSets <- ncol(x@genesetsDataframe)
         if (nGeneSets <= 50) {
             stop(
                 "More than 50 gene sets are needed for clustering; got ",
@@ -84,7 +84,7 @@ clusterGeneSets <-
         suppressWarnings(
             seuratObj <-
                 Seurat::CreateSeuratObject(
-                    counts = geneSetsList@genesetsDataframe,
+                    counts = x@genesetsDataframe,
                     assay = "GSEA"
                 )
         )
@@ -199,29 +199,29 @@ clusterGeneSets <-
         seuratObj@meta.data$best_cluster_res <- resolutionColumnName(bestRes)
 
         # Labels of an earlier clustering no longer match the new clusters
-        geneSetsList@cluster <- seuratObj
-        geneSetsList@labels <- list()
+        x@cluster <- seuratObj
+        x@labels <- list()
 
         silhouetteScores <-
             stats::setNames(meanSil, as.character(resolutionsTested))
-        geneSetsList@metadata$k <- selectedK
-        geneSetsList@metadata$lsi_elbow_cutoff <- elbowRes$elbow_cutoff
-        geneSetsList@metadata$resolutions_tested <- resolutionsTested
-        geneSetsList@metadata$selected_resolution <- bestRes
-        geneSetsList@metadata$active_resolution <- resolutionColumnName(bestRes)
-        geneSetsList@metadata$silhouette_scores <- silhouetteScores
-        geneSetsList@metadata$clustered_at <- Sys.time()
+        x@metadata$k <- selectedK
+        x@metadata$lsi_elbow_cutoff <- elbowRes$elbow_cutoff
+        x@metadata$resolutions_tested <- resolutionsTested
+        x@metadata$selected_resolution <- bestRes
+        x@metadata$active_resolution <- resolutionColumnName(bestRes)
+        x@metadata$silhouette_scores <- silhouetteScores
+        x@metadata$clustered_at <- Sys.time()
 
-        geneSetsList@cluster <-
-            Seurat::AddMetaData(geneSetsList@cluster,
-                geneSetsList@cluster@assays[["GSEA"]]$counts@Dimnames[[2]],
+        x@cluster <-
+            Seurat::AddMetaData(x@cluster,
+                x@cluster@assays[["GSEA"]]$counts@Dimnames[[2]],
                 col.name = "gene_set")
 
         if(verbose) {
             for (localRes in resolutionsTested) {
                 resolutionColumn <- resolutionColumnName(localRes)
                 clusterNumber <- length(levels(
-                    geneSetsList@cluster@meta.data[[resolutionColumn]]
+                    x@cluster@meta.data[[resolutionColumn]]
                 ))
 
                 message(
@@ -241,7 +241,7 @@ clusterGeneSets <-
             message("Clustering DONE")
         }
 
-        return(geneSetsList)
+        return(x)
     }
 
 #' Mean silhouette width of a clustering

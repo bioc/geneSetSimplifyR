@@ -4,7 +4,7 @@
 #'   The original label is kept and reported as `initial_cluster_label` by
 #'   `extractTable(summarize = FALSE)`, also after several renames.
 #'
-#' @param geneSetsList 'gsList' object that has been clustered and labeled.
+#' @param x 'gsList' object that has been clustered and labeled.
 #' @param resolution Numeric. The clustering resolution of the cluster to
 #'   rename. It must have been used as a resolution in `clusterGeneSets()`.
 #'   When given, this resolution also becomes the active resolution: plotting
@@ -20,18 +20,18 @@
 #' @examples
 #' data(exampleGsList)
 #' gsListObject <- updateClusterLabels(
-#'     geneSetsList = exampleGsList,
+#'     exampleGsList,
 #'     clusterNumber = 0,
 #'     newClusterName = 'cancer response'
 #' )
 #' head(extractTable(gsListObject, summarize = FALSE))
 updateClusterLabels <- function(
-    geneSetsList,
+    x,
     resolution = NULL,
     clusterNumber,
     newClusterName
     ) {
-    checkGsList(geneSetsList)
+    checkGsList(x)
 
     if (missing(clusterNumber) || length(clusterNumber) != 1L ||
         is.na(clusterNumber)) {
@@ -43,9 +43,9 @@ updateClusterLabels <- function(
         stop("'newClusterName' should be a single non-empty string.")
     }
 
-    resolutionColumn <- resolveResolutionColumn(geneSetsList, resolution)
+    resolutionColumn <- resolveResolutionColumn(x, resolution)
 
-    clusterIds <- levels(geneSetsList@cluster@meta.data[[resolutionColumn]])
+    clusterIds <- levels(x@cluster@meta.data[[resolutionColumn]])
     if (!as.character(clusterNumber) %in% clusterIds) {
         stop(
             "Cluster ", clusterNumber, " does not exist at resolution ",
@@ -54,7 +54,7 @@ updateClusterLabels <- function(
         )
     }
 
-    labelsDefault <- geneSetsList@labels[[resolutionColumn]]$labelsDefault
+    labelsDefault <- x@labels[[resolutionColumn]]$labelsDefault
 
     ### Save the original labels the first time a label is changed
     if (!'org_label' %in% colnames(labelsDefault)) {
@@ -62,7 +62,7 @@ updateClusterLabels <- function(
     }
 
     otherLabels <- alignedClusterLabels(
-        geneSetsList = geneSetsList,
+        x = x,
         resolutionColumn = resolutionColumn,
         clusterIds = setdiff(clusterIds, as.character(clusterNumber)),
         removeClusterId = TRUE
@@ -92,15 +92,15 @@ updateClusterLabels <- function(
         labelsDefault <- dplyr::bind_rows(labelsDefault, newRow)
     }
 
-    geneSetsList@labels[[resolutionColumn]]$labelsDefault <- labelsDefault
+    x@labels[[resolutionColumn]]$labelsDefault <- labelsDefault
 
     ### Make this resolution the active one and refresh the identities
-    geneSetsList@metadata$active_resolution <- resolutionColumn
-    geneSetsList <- changeUsedResolution(
-        geneSetsList = geneSetsList,
+    x@metadata$active_resolution <- resolutionColumn
+    x <- changeUsedResolution(
+        x = x,
         resolution = NULL,
         removeClusterId = FALSE
     )
 
-    return(geneSetsList)
+    return(x)
 }

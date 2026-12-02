@@ -1,6 +1,6 @@
 #' Extract summary table of clustering
 #'
-#' @param geneSetsList 'gsList' object with clusters and labels.
+#' @param x 'gsList' object with clusters and labels.
 #' @param resolution Numeric. Resolution to extract the table for. Default
 #'   `NULL` uses the active resolution: the optimal resolution found by
 #'   `clusterGeneSets()`, or the one last set with `updateResolution()` or
@@ -24,54 +24,54 @@
 #' extractTable(exampleGsList)
 #' head(extractTable(exampleGsList, resolution = 0.6, summarize = FALSE))
 extractTable <- function(
-    geneSetsList,
+    x,
     resolution = NULL,
     summarize = TRUE,
     removeClusterId = TRUE
     ) {
 
-    checkGsList(geneSetsList)
+    checkGsList(x)
 
-    resolutionColumn <- resolveResolutionColumn(geneSetsList, resolution)
+    resolutionColumn <- resolveResolutionColumn(x, resolution)
 
-    geneSetsList <- changeUsedResolution(
-        geneSetsList = geneSetsList,
+    x <- changeUsedResolution(
+        x = x,
         resolution = resolution,
         removeClusterId = removeClusterId
     )
 
-    df_cluster <- data.frame(
-        pathway = names(geneSetsList@cluster@active.ident),
-        cluster = as.character(geneSetsList@cluster@active.ident),
+    clusterDF <- data.frame(
+        pathway = names(x@cluster@active.ident),
+        cluster = as.character(x@cluster@active.ident),
         stringsAsFactors = FALSE
     )
 
     ### Add original label
-    labelsDefault <- geneSetsList@labels[[resolutionColumn]]$labelsDefault
+    labelsDefault <- x@labels[[resolutionColumn]]$labelsDefault
     if (!summarize && 'org_label' %in% colnames(labelsDefault)) {
         clusterIds <- as.character(
-            geneSetsList@cluster@meta.data[[resolutionColumn]]
+            x@cluster@meta.data[[resolutionColumn]]
         )
-        names(clusterIds) <- rownames(geneSetsList@cluster@meta.data)
+        names(clusterIds) <- rownames(x@cluster@meta.data)
 
         originalLabels <- labelsDefault %>%
             dplyr::group_by(cluster) %>%
             dplyr::slice_max(weighted_score, n = 1, with_ties = FALSE) %>%
             dplyr::ungroup()
 
-        df_cluster$initial_cluster_label <- originalLabels$org_label[match(
-            clusterIds[df_cluster$pathway],
+        clusterDF$initial_cluster_label <- originalLabels$org_label[match(
+            clusterIds[clusterDF$pathway],
             as.character(originalLabels$cluster)
         )]
     }
 
     ### Keep the cluster order of the plots (numeric cluster id)
-    clusterOrder <- levels(geneSetsList@cluster@active.ident)
+    clusterOrder <- levels(x@cluster@active.ident)
 
     clusterScores <-
-        geneSetsList@enrichmentScore %>%
+        x@enrichmentScore %>%
         dplyr::inner_join(
-            y = df_cluster,
+            y = clusterDF,
             by = "pathway"
         ) %>%
         dplyr::arrange(match(cluster, clusterOrder))

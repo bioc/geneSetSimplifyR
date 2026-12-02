@@ -4,10 +4,10 @@
 \alias{labelingSettings}
 \title{Settings used by labelClusters()}
 \usage{
-labelingSettings(geneSetsList)
+labelingSettings(x)
 }
 \arguments{
-\item{geneSetsList}{A labeled 'gsList' object.}
+\item{x}{A labeled 'gsList' object.}
 }
 \value{
 A list with \code{removeFirstWord} and \code{stopWords}.

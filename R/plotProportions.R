@@ -5,7 +5,7 @@
 #' found in several sources is counted once, as 'Both' (two sources) or
 #' 'Multiple' (three or more). Needs at least two sources.
 #'
-#' @param geneSetsList 'gsList' object with clusters and labels.
+#' @param x 'gsList' object with clusters and labels.
 #' @param resolution The cluster resolution to plot. Default `NULL` uses the
 #'   active resolution: the optimal resolution found by `clusterGeneSets()`, or
 #'   the one last set with `updateResolution()` or `updateClusterLabels()`.
@@ -21,14 +21,14 @@
 #' data(exampleGsList)
 #' plotProportions(exampleGsList)
 plotProportions <- function(
-    geneSetsList,
+    x,
     resolution = NULL,
     removeClusterId = FALSE,
     highlightClusterNo = NULL
     )  {
-    checkGsList(geneSetsList)
+    checkGsList(x)
 
-    nCond <- countConditions(geneSetsList)
+    nCond <- countConditions(x)
     if( nCond == '1' ) {
         stop(
             "plotProportions() compares sources and needs gene sets from at ",
@@ -38,20 +38,20 @@ plotProportions <- function(
     }
 
     clusterNameToHighlight <- highlightedClusterNames(
-        geneSetsList = geneSetsList,
+        x = x,
         resolution = resolution,
         highlightClusterNo = highlightClusterNo,
         removeClusterId = removeClusterId
     )
 
-    geneSetsList <- changeUsedResolution(
-        geneSetsList = geneSetsList,
+    x <- changeUsedResolution(
+        x = x,
         resolution = resolution,
         removeClusterId = removeClusterId
     )
 
-    clusterIdents <- geneSetsList@cluster@active.ident
-    df <- geneSetsList@enrichmentScore
+    clusterIdents <- x@cluster@active.ident
+    df <- x@enrichmentScore
     df$cluster <- as.character(
         clusterIdents[match(df$pathway, names(clusterIdents))]
     )

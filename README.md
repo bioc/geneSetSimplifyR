@@ -57,7 +57,7 @@ data("exampleEnrichment")
 # with the columns 'pathway', 'enrichment_score' (or 'NES'), and optionally
 # 'pval' and 'source'.
 gsList <- geneSetSimplifyR(
-  geneSetsList = exampleGeneSets,
+  geneSets = exampleGeneSets,
   geneSetsDF = exampleEnrichment
 )
 

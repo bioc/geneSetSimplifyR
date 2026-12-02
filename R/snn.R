@@ -4,7 +4,7 @@
 #'   `clusterGeneSets()` built and clustered. Convert it with [snnToIgraph()]
 #'   or [snnToMatrix()] to analyze it with other tools.
 #'
-#' @param geneSetsList A 'gsList' object clustered with `clusterGeneSets()`.
+#' @param x A 'gsList' object clustered with `clusterGeneSets()`.
 #'
 #' @return The SNN graph: a sparse symmetric matrix (a Seurat `Graph`) with the
 #'   gene sets as rows and columns.
@@ -16,9 +16,9 @@
 #' data(exampleGsList)
 #' snn <- getSNN(exampleGsList)
 #' dim(snn)
-getSNN <- function(geneSetsList) {
-    checkGsList(geneSetsList, needLabels = FALSE)
-    geneSetsList@cluster@graphs$GSEA_snn
+getSNN <- function(x) {
+    checkGsList(x, needLabels = FALSE)
+    x@cluster@graphs$GSEA_snn
 }
 
 

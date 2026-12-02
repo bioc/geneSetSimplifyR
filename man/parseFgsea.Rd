@@ -24,7 +24,7 @@ distinct value per run when combining multiple analyses. Default
 \value{
 A list with:
 \describe{
-\item{\code{geneSetsList}}{\code{geneSets} filtered to pathways passing the
+\item{\code{geneSets}}{\code{geneSets} filtered to pathways passing the
 cutoff.}
 \item{\code{geneSetsDF}}{Long-format data frame: \code{source}, \code{pathway},
 \code{enrichment_score} (fgsea's NES), \code{pval} (when present) and \code{padj}.
@@ -33,7 +33,7 @@ One row per pathway.}
 }
 \description{
 Converts \code{\link[fgsea:fgsea]{fgsea::fgsea()}} output into the two inputs
-\code{geneSetSimplifyR()} needs: \code{geneSetsList} and \code{geneSetsDF} (with
+\code{geneSetSimplifyR()} needs: \code{geneSets} and \code{geneSetsDF} (with
 \code{source}, \code{pathway}, \code{enrichment_score}). To combine several fgsea runs
 into one multi-source analysis, call this function once per run with a
 distinct \code{source} label and \code{rbind()} the resulting \code{geneSetsDF}s.
@@ -56,7 +56,7 @@ parsed <- parseFgsea(
 )
 head(parsed$geneSetsDF)
 gss <- geneSetSimplifyR(
-    geneSetsList = parsed$geneSetsList,
+    geneSets = parsed$geneSets,
     geneSetsDF   = parsed$geneSetsDF,
     resolution   = 1.1,
     verbose      = FALSE

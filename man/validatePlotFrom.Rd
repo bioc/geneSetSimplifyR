@@ -4,10 +4,10 @@
 \alias{validatePlotFrom}
 \title{Validate the columns requested for plotting}
 \usage{
-validatePlotFrom(geneSetsList, plotFrom)
+validatePlotFrom(x, plotFrom)
 }
 \arguments{
-\item{geneSetsList}{A 'gsList' object.}
+\item{x}{A 'gsList' object.}
 
 \item{plotFrom}{Name(s) of the column(s) in the \code{enrichmentScore} slot to
 plot, e.g. \code{'enrichment_score'}.}

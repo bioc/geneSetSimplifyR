@@ -4,10 +4,10 @@
 \alias{updateResolution}
 \title{Update default resolution of gsList}
 \usage{
-updateResolution(geneSetsList, resolution)
+updateResolution(x, resolution)
 }
 \arguments{
-\item{geneSetsList}{'gsList' object that has been clustered and labeled.}
+\item{x}{'gsList' object that has been clustered and labeled.}
 
 \item{resolution}{Numeric. The clustering resolution to use as the new
 default. It must have been used as a resolution in \code{clusterGeneSets()}.}

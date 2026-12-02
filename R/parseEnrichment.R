@@ -1,7 +1,7 @@
 #' Parse pairedGSEA results into geneSetSimplifyR input
 #'
 #' @description Converts `pairedGSEA::paired_ora()` output into the two inputs
-#'   `geneSetSimplifyR()` needs: `geneSetsList` and `geneSetsDF` (with `source`,
+#'   `geneSetSimplifyR()` needs: `geneSets` and `geneSetsDF` (with `source`,
 #'   `pathway`, `enrichment_score`). Each of the three blocks (expression,
 #'   splicing, paired) is filtered by its own padj cutoff and added as a
 #'   separate `source`. Pathways passing multiple cutoffs appear once per
@@ -12,16 +12,16 @@
 #'   columns for each enabled block.
 #' @param geneSets Named list of gene-set memberships (the same one passed to
 #'   `pairedGSEA::paired_ora()`).
-#' @param cutoff_exp padj cutoff for the expression block, or `NULL` to skip
+#' @param cutoffExp padj cutoff for the expression block, or `NULL` to skip
 #'   using expression. Default 0.05.
-#' @param cutoff_splicing padj cutoff for the splicing block, or `NULL` to
+#' @param cutoffSplicing padj cutoff for the splicing block, or `NULL` to
 #'   skip using splicing. Default 0.05.
-#' @param cutoff_paired padj cutoff for the paired block, or `NULL` to skip
+#' @param cutoffPaired padj cutoff for the paired block, or `NULL` to skip
 #'   it. Default 0.05.
 #'
 #' @return A list with:
 #'   \describe{
-#'     \item{`geneSetsList`}{`geneSets` filtered to pathways passing at least
+#'     \item{`geneSets`}{`geneSets` filtered to pathways passing at least
 #'       one cutoff.}
 #'     \item{`geneSetsDF`}{Long-format data frame: `source`, `pathway`,
 #'       `enrichment_score`, `padj` and `pval` (when `oraResult` has
@@ -44,13 +44,13 @@
 #' parsed <- parsePairedGSEA(
 #'     oraResult       = oraResult,
 #'     geneSets        = exampleGeneSets,
-#'     cutoff_exp      = 0.05,
-#'     cutoff_splicing = 0.05,
-#'     cutoff_paired   = NULL
+#'     cutoffExp      = 0.05,
+#'     cutoffSplicing = 0.05,
+#'     cutoffPaired   = NULL
 #' )
 #' table(parsed$geneSetsDF$source)
 #' gss <- geneSetSimplifyR(
-#'     geneSetsList = parsed$geneSetsList,
+#'     geneSets = parsed$geneSets,
 #'     geneSetsDF   = parsed$geneSetsDF,
 #'     resolution   = 1.1,
 #'     verbose      = FALSE
@@ -60,9 +60,9 @@
 parsePairedGSEA <- function(
     oraResult,
     geneSets,
-    cutoff_exp      = 0.05,
-    cutoff_splicing = 0.05,
-    cutoff_paired   = 0.05
+    cutoffExp      = 0.05,
+    cutoffSplicing = 0.05,
+    cutoffPaired   = 0.05
     ) {
     if (missing(oraResult) || is.null(oraResult)) {
         stop("'oraResult' is required.")
@@ -87,12 +87,15 @@ parsePairedGSEA <- function(
     }
 
     blocks <- list(
-        list(cutoff = cutoff_exp, tag = "expression", source = "expression"),
-        list(cutoff = cutoff_splicing, tag = "splicing", source = "splicing"),
-        list(cutoff = cutoff_paired, tag = "paired", source = "paired")
+        list(cutoff = cutoffExp, tag = "expression", source = "expression",
+            arg = "cutoffExp"),
+        list(cutoff = cutoffSplicing, tag = "splicing", source = "splicing",
+            arg = "cutoffSplicing"),
+        list(cutoff = cutoffPaired, tag = "paired", source = "paired",
+            arg = "cutoffPaired")
     )
 
-    long_rows <- list()
+    longRows <- list()
     for (b in blocks) {
         if (is.null(b$cutoff)) next
         if (!is.numeric(b$cutoff) || length(b$cutoff) != 1 ||
@@ -103,47 +106,47 @@ parsePairedGSEA <- function(
             )
         }
 
-        padj_col <- paste0("padj_", b$tag)
-        es_col   <- paste0("enrichment_score_", b$tag)
+        padjCol <- paste0("padj_", b$tag)
+        esCol   <- paste0("enrichment_score_", b$tag)
 
-        if (!padj_col %in% colnames(oraDF)) {
+        if (!padjCol %in% colnames(oraDF)) {
             stop(
-                "Column '", padj_col, "' not found in oraResult -- cannot ",
-                "apply cutoff for '", b$source, "'. Set cutoff_", b$tag,
+                "Column '", padjCol, "' not found in oraResult -- cannot ",
+                "apply cutoff for '", b$source, "'. Set ", b$arg,
                 " = NULL to skip this block."
             )
         }
-        if (!es_col %in% colnames(oraDF)) {
-            stop(sprintf("Column '%s' not found in oraResult.", es_col))
+        if (!esCol %in% colnames(oraDF)) {
+            stop(sprintf("Column '%s' not found in oraResult.", esCol))
         }
 
-        keep <- !is.na(oraDF[[padj_col]]) & oraDF[[padj_col]] < b$cutoff
+        keep <- !is.na(oraDF[[padjCol]]) & oraDF[[padjCol]] < b$cutoff
         if (any(keep)) {
             blockRows <- data.frame(
                 source           = b$source,
                 pathway          = oraDF$pathway[keep],
-                enrichment_score = oraDF[[es_col]][keep],
-                padj             = oraDF[[padj_col]][keep],
+                enrichment_score = oraDF[[esCol]][keep],
+                padj             = oraDF[[padjCol]][keep],
                 stringsAsFactors = FALSE
             )
-            pval_col <- paste0("pval_", b$tag)
-            blockRows$pval <- if (pval_col %in% colnames(oraDF)) {
-                oraDF[[pval_col]][keep]
+            pvalCol <- paste0("pval_", b$tag)
+            blockRows$pval <- if (pvalCol %in% colnames(oraDF)) {
+                oraDF[[pvalCol]][keep]
             } else {
                 NA_real_
             }
-            long_rows[[b$source]] <- blockRows
+            longRows[[b$source]] <- blockRows
         }
     }
 
-    if (!length(long_rows)) {
+    if (!length(longRows)) {
         stop(
             "No pathways passed any of the enabled cutoffs. Try relaxing the ",
             "cutoffs or check the input."
         )
     }
 
-    geneSetsDF <- do.call(rbind, long_rows)
+    geneSetsDF <- do.call(rbind, longRows)
     rownames(geneSetsDF) <- NULL
 
     # Drop pathways not in geneSets (warn the user once with a sample)
@@ -167,7 +170,7 @@ parsePairedGSEA <- function(
     }
 
     list(
-        geneSetsList = geneSets[uniquePaths],
+        geneSets = geneSets[uniquePaths],
         geneSetsDF   = geneSetsDF
     )
 }
@@ -176,7 +179,7 @@ parsePairedGSEA <- function(
 #' Parse fgsea results into geneSetSimplifyR input
 #'
 #' @description Converts [fgsea::fgsea()] output into the two inputs
-#'   `geneSetSimplifyR()` needs: `geneSetsList` and `geneSetsDF` (with
+#'   `geneSetSimplifyR()` needs: `geneSets` and `geneSetsDF` (with
 #'   `source`, `pathway`, `enrichment_score`). To combine several fgsea runs
 #'   into one multi-source analysis, call this function once per run with a
 #'   distinct `source` label and `rbind()` the resulting `geneSetsDF`s.
@@ -194,7 +197,7 @@ parsePairedGSEA <- function(
 #'
 #' @return A list with:
 #'   \describe{
-#'     \item{`geneSetsList`}{`geneSets` filtered to pathways passing the
+#'     \item{`geneSets`}{`geneSets` filtered to pathways passing the
 #'       cutoff.}
 #'     \item{`geneSetsDF`}{Long-format data frame: `source`, `pathway`,
 #'       `enrichment_score` (fgsea's NES), `pval` (when present) and `padj`.
@@ -219,7 +222,7 @@ parsePairedGSEA <- function(
 #' )
 #' head(parsed$geneSetsDF)
 #' gss <- geneSetSimplifyR(
-#'     geneSetsList = parsed$geneSetsList,
+#'     geneSets = parsed$geneSets,
 #'     geneSetsDF   = parsed$geneSetsDF,
 #'     resolution   = 1.1,
 #'     verbose      = FALSE
@@ -308,7 +311,7 @@ parseFgsea <- function(
     }
 
     list(
-        geneSetsList = geneSets[uniquePaths],
+        geneSets = geneSets[uniquePaths],
         geneSetsDF   = geneSetsDF
     )
 }

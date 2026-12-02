@@ -4,10 +4,10 @@
 \alias{getSNN}
 \title{Get the SNN graph of a clustered gsList}
 \usage{
-getSNN(geneSetsList)
+getSNN(x)
 }
 \arguments{
-\item{geneSetsList}{A 'gsList' object clustered with \code{clusterGeneSets()}.}
+\item{x}{A 'gsList' object clustered with \code{clusterGeneSets()}.}
 }
 \value{
 The SNN graph: a sparse symmetric matrix (a Seurat \code{Graph}) with the

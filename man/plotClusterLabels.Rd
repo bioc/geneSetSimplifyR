@@ -5,7 +5,7 @@
 \title{Plot label information for a particular cluster}
 \usage{
 plotClusterLabels(
-  geneSetsList,
+  x,
   clusterNumber,
   resolution = NULL,
   nLabels = 5,
@@ -13,7 +13,7 @@ plotClusterLabels(
 )
 }
 \arguments{
-\item{geneSetsList}{'gsList' object that has been clustered and labeled.}
+\item{x}{'gsList' object that has been clustered and labeled.}
 
 \item{clusterNumber}{Which cluster to plot, given by its cluster number.}
 
@@ -38,5 +38,5 @@ with \code{updateClusterLabels()}.
 }
 \examples{
 data(exampleGsList)
-plotClusterLabels(geneSetsList = exampleGsList, clusterNumber = 0)
+plotClusterLabels(exampleGsList, clusterNumber = 0)
 }

@@ -5,7 +5,7 @@
 \title{Label clusters in clustered gene sets list object}
 \usage{
 labelClusters(
-  geneSetsList,
+  x,
   stopWords = geneSetSimplifyR::stopWords,
   nLabels = 10,
   removeFirstWord = FALSE,
@@ -13,7 +13,7 @@ labelClusters(
 )
 }
 \arguments{
-\item{geneSetsList}{'gsList' object that has been clustered with the
+\item{x}{'gsList' object that has been clustered with the
 'clusterGeneSets()' function.}
 
 \item{stopWords}{Vector with stop words. The default vector can be viewed
@@ -41,7 +41,7 @@ Label clusters in clustered gene sets list object
 data(exampleGsList)
 # Relabel the shipped example, e.g. with extra stop words
 gsListObject <- labelClusters(
-    geneSetsList = exampleGsList,
+    exampleGsList,
     stopWords = c(stopWords, "regulation"),
     verbose = FALSE
 )

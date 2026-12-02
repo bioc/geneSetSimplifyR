@@ -5,14 +5,14 @@
 \title{Cluster gene sets}
 \usage{
 clusterGeneSets(
-  geneSetsList,
+  x,
   resolution = c(0.1, 0.3, 0.6, 1.1, 1.6, 2.1, 2.6, 3.1, 4.1, 5.1),
   K = NA,
   verbose = TRUE
 )
 }
 \arguments{
-\item{geneSetsList}{'gsList' object created with the 'initializeList()'
+\item{x}{'gsList' object created with the 'initializeList()'
 function.}
 
 \item{resolution}{Vector with the desired clustering resolutions to use.
@@ -47,13 +47,13 @@ Re-clustering an object removes its existing labels, so run
 }
 \examples{
 data(exampleGeneSets, exampleEnrichment)
-geneSetsList <- initializeList(
-    geneSetsList = exampleGeneSets,
+gsListObject <- initializeList(
+    geneSets = exampleGeneSets,
     geneSetsDF = exampleEnrichment,
     verbose = FALSE
 )
 gsListObject <- clusterGeneSets(
-    geneSetsList = geneSetsList,
+    gsListObject,
     resolution = c(0.6, 1.1),
     verbose = FALSE
 )

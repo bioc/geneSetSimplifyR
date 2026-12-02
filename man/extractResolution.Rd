@@ -4,10 +4,10 @@
 \alias{extractResolution}
 \title{Extract the resolution currently used by default}
 \usage{
-extractResolution(geneSetsList)
+extractResolution(x)
 }
 \arguments{
-\item{geneSetsList}{'gsList' object that has been clustered with the
+\item{x}{'gsList' object that has been clustered with the
 'clusterGeneSets()' function.}
 }
 \value{

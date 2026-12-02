@@ -4,15 +4,10 @@
 \alias{highlightedClusterNames}
 \title{Cluster names to highlight in a plot}
 \usage{
-highlightedClusterNames(
-  geneSetsList,
-  resolution,
-  highlightClusterNo,
-  removeClusterId
-)
+highlightedClusterNames(x, resolution, highlightClusterNo, removeClusterId)
 }
 \arguments{
-\item{geneSetsList}{A labeled 'gsList' object.}
+\item{x}{A labeled 'gsList' object.}
 
 \item{resolution}{\code{NULL} (the active resolution) or a clustered resolution.}
 

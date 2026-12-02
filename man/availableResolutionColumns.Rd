@@ -4,10 +4,10 @@
 \alias{availableResolutionColumns}
 \title{Resolution columns available in a clustered gsList}
 \usage{
-availableResolutionColumns(geneSetsList)
+availableResolutionColumns(x)
 }
 \arguments{
-\item{geneSetsList}{A clustered 'gsList' object.}
+\item{x}{A clustered 'gsList' object.}
 }
 \value{
 Character vector of \verb{GSEA_snn_res.<res>} column names.

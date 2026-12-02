@@ -3,7 +3,7 @@
 #' @description Initialize a 'gsList' object from a dataframe with gene sets and
 #'   enrichment scores and a gene sets database.
 #'
-#' @param geneSetsList A list containing the gene sets to be analyzed. The name
+#' @param geneSets A list containing the gene sets to be analyzed. The name
 #'   of each element in the list should be a gene set and each element should
 #'   contain the genes belonging to that gene set. Alternatively, the path to a
 #'   GMT file with the gene sets (read with [fgsea::gmtPathways()]).
@@ -40,7 +40,7 @@
 #' @examples
 #' data(exampleGeneSets, exampleEnrichment)
 #' gsListObject <- initializeList(
-#'     geneSetsList = exampleGeneSets,
+#'     geneSets = exampleGeneSets,
 #'     geneSetsDF = exampleEnrichment
 #' )
 #' gsListObject
@@ -55,7 +55,7 @@
 #' )
 #' gsListObject <- initializeList(gmtFile, exampleEnrichment, verbose = FALSE)
 initializeList <- function(
-    geneSetsList,
+    geneSets,
     geneSetsDF = NULL,
     verbose = TRUE
     ) {
@@ -65,26 +65,26 @@ initializeList <- function(
     }
 
     ### Gene sets, possibly from a GMT file
-    if (is.character(geneSetsList) && length(geneSetsList) == 1L) {
-        if (!file.exists(geneSetsList)) {
+    if (is.character(geneSets) && length(geneSets) == 1L) {
+        if (!file.exists(geneSets)) {
             stop(
-                "'geneSetsList' should be a named list of gene sets or the ",
-                "path to a GMT file. File not found: ", geneSetsList
+                "'geneSets' should be a named list of gene sets or the ",
+                "path to a GMT file. File not found: ", geneSets
             )
         }
-        geneSetsList <- fgsea::gmtPathways(geneSetsList)
+        geneSets <- fgsea::gmtPathways(geneSets)
     }
 
-    if (!is.list(geneSetsList) || is.data.frame(geneSetsList) ||
-        !length(geneSetsList)) {
-        stop("'geneSetsList' should be a non-empty named list of gene sets.")
+    if (!is.list(geneSets) || is.data.frame(geneSets) ||
+        !length(geneSets)) {
+        stop("'geneSets' should be a non-empty named list of gene sets.")
     }
 
-    geneSetNames <- names(geneSetsList)
+    geneSetNames <- names(geneSets)
     if (is.null(geneSetNames) || anyNA(geneSetNames) ||
         any(!nzchar(geneSetNames))) {
         stop(
-            "Every element of 'geneSetsList' should be named with its gene ",
+            "Every element of 'geneSets' should be named with its gene ",
             "set name."
         )
     }
@@ -92,31 +92,31 @@ initializeList <- function(
     duplicatedNames <- unique(geneSetNames[duplicated(geneSetNames)])
     if (length(duplicatedNames)) {
         stop(
-            "Gene set names in 'geneSetsList' should be unique. Duplicated: ",
+            "Gene set names in 'geneSets' should be unique. Duplicated: ",
             quoteAndCollapse(utils::head(duplicatedNames, 5)),
             if (length(duplicatedNames) > 5) ", ..." else "", "."
         )
     }
 
-    if (!all(vapply(geneSetsList, is.character, logical(1)))) {
+    if (!all(vapply(geneSets, is.character, logical(1)))) {
         stop(
-            "each element in the 'geneSetsList' should contain a character ",
+            "each element in the 'geneSets' should contain a character ",
             "vector"
         )
     }
 
-    geneSetsList <- lapply(geneSetsList, function(genes) {
+    geneSets <- lapply(geneSets, function(genes) {
         unique(genes[!is.na(genes) & nzchar(genes)])
     })
 
-    no_table <- FALSE
+    noTable <- FALSE
     if (is.null(geneSetsDF)) {
         geneSetsDF <- data.frame(
-            pathway = names(geneSetsList),
+            pathway = names(geneSets),
             enrichment_score = NA,
             stringsAsFactors = FALSE
         )
-        no_table <- TRUE
+        noTable <- TRUE
     }
 
     if (!is.data.frame(geneSetsDF)) {
@@ -237,23 +237,23 @@ initializeList <- function(
         )
     }
 
-    if(!no_table){
+    if(!noTable){
         pathways <- unique(geneSetsDF$pathway)
 
-        missingPathways <- setdiff(pathways, names(geneSetsList))
+        missingPathways <- setdiff(pathways, names(geneSets))
         if (length(missingPathways)) {
             stop(
                 length(missingPathways),
                 " pathway(s) of 'geneSetsDF' are not in ",
-                "'geneSetsList', e.g. ",
+                "'geneSets', e.g. ",
                 quoteAndCollapse(utils::head(missingPathways, 5)), "."
             )
         }
     } else{
-        pathways <- names(geneSetsList)
+        pathways <- names(geneSets)
     }
 
-    emptySets <- pathways[lengths(geneSetsList[pathways]) == 0]
+    emptySets <- pathways[lengths(geneSets[pathways]) == 0]
     if (length(emptySets)) {
         warning(
             length(emptySets),
@@ -275,7 +275,7 @@ initializeList <- function(
         message("Input is valid. Initializing gsList object...")
     }
 
-    genesetsGenes <- geneSetsList[pathways]
+    genesetsGenes <- geneSets[pathways]
 
     genesetsMatrix <-
         tibble::enframe(

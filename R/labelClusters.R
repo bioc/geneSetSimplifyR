@@ -1,6 +1,6 @@
 #' Label clusters in clustered gene sets list object
 #'
-#' @param geneSetsList 'gsList' object that has been clustered with the
+#' @param x 'gsList' object that has been clustered with the
 #'   'clusterGeneSets()' function.
 #' @param stopWords Vector with stop words. The default vector can be viewed
 #'   with data(stopWords). To add new stop words 'stopWords <-
@@ -21,25 +21,25 @@
 #' data(exampleGsList)
 #' # Relabel the shipped example, e.g. with extra stop words
 #' gsListObject <- labelClusters(
-#'     geneSetsList = exampleGsList,
+#'     exampleGsList,
 #'     stopWords = c(stopWords, "regulation"),
 #'     verbose = FALSE
 #' )
 labelClusters <-
     function(
-        geneSetsList,
+        x,
         stopWords = geneSetSimplifyR::stopWords,
         nLabels = 10,
         removeFirstWord = FALSE,
         verbose = TRUE
     ) {
 
-        if (!inherits(geneSetsList, "gsList")) {
-            stop("'geneSetsList' should be a gsList object.")
+        if (!inherits(x, "gsList")) {
+            stop("'x' should be a gsList object.")
         }
 
-        if (length(geneSetsList@cluster) == 0) {
-            stop("No clustering performed for 'geneSetsList'. ",
+        if (length(x@cluster) == 0) {
+            stop("No clustering performed for 'x'. ",
                 "Please run 'clusterGeneSets()' first.")
         }
 
@@ -58,19 +58,19 @@ labelClusters <-
             message("Generating labels for clusters...")
         }
 
-        geneSetsList@labels <- list()
+        x@labels <- list()
 
-        resolutions <- availableResolutionColumns(geneSetsList)
+        resolutions <- availableResolutionColumns(x)
 
         for (i in resolutions) {
-            geneSetsList@labels[[i]] <- list()
+            x@labels[[i]] <- list()
 
-            Seurat::Idents(geneSetsList@cluster) <-
-                geneSetsList@cluster@meta.data[[i]]
+            Seurat::Idents(x@cluster) <-
+                x@cluster@meta.data[[i]]
 
-            geneSetsList <-
+            x <-
                 getLabels(
-                    geneSetsList = geneSetsList,
+                    x = x,
                     stopWords = stopWords,
                     clusterResolution = i,
                     nLabels = nLabels,
@@ -83,18 +83,18 @@ labelClusters <-
         }
 
         defaultResolutionColumn <-
-            geneSetsList@cluster@meta.data$best_cluster_res[1]
+            x@cluster@meta.data$best_cluster_res[1]
 
         ### Read ids from meta.data so a labeled object can be labeled again
-        Seurat::Idents(geneSetsList@cluster) <-
-            geneSetsList@cluster@meta.data[[defaultResolutionColumn]]
-        currentClusters <- geneSetsList@cluster@active.ident
+        Seurat::Idents(x@cluster) <-
+            x@cluster@meta.data[[defaultResolutionColumn]]
+        currentClusters <- x@cluster@active.ident
         currentClusterLabels <- levels(currentClusters)
 
         ### Sanity check: every labeled cluster must exist in the active
         ### identity
         labeledClusters <- as.character(unique(
-            geneSetsList@labels[[defaultResolutionColumn]][[
+            x@labels[[defaultResolutionColumn]][[
                 "labelsDefault"
             ]]$cluster
         ))
@@ -108,7 +108,7 @@ labelClusters <-
         ### Aligned by cluster id; clusters without a label keep their bare id
         ### rather than becoming NA (see alignedClusterLabels()).
         defaultLabels <- alignedClusterLabels(
-            geneSetsList = geneSetsList,
+            x = x,
             resolutionColumn = defaultResolutionColumn,
             clusterIds = currentClusterLabels,
             removeClusterId = FALSE
@@ -123,21 +123,21 @@ labelClusters <-
             )
         }
 
-        geneSetsList@cluster@active.ident <- relabelFactor(
+        x@cluster@active.ident <- relabelFactor(
             x = currentClusters,
             from = currentClusterLabels,
             to = defaultLabels
         )
 
-        geneSetsList@metadata$active_resolution <- defaultResolutionColumn
-        geneSetsList@metadata$n_labels <- nLabels
-        geneSetsList@metadata$remove_first_word <- removeFirstWord
-        geneSetsList@metadata$stop_words <- stopWords
-        geneSetsList@metadata$labeled_at <- Sys.time()
+        x@metadata$active_resolution <- defaultResolutionColumn
+        x@metadata$n_labels <- nLabels
+        x@metadata$remove_first_word <- removeFirstWord
+        x@metadata$stop_words <- stopWords
+        x@metadata$labeled_at <- Sys.time()
 
         if(verbose) {
             message("Labeling of clusters DONE")
         }
 
-        return(geneSetsList)
+        return(x)
     }

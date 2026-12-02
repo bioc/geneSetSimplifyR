@@ -5,15 +5,15 @@
 \title{Fetch MSigDB gene sets by pathway name}
 \usage{
 getGeneSets(
-  pathway_names = NULL,
+  pathwayNames = NULL,
   species = "Homo sapiens",
   collection = "C5",
   subcollection = NULL,
-  gene_id_type = c("ensembl_gene", "gene_symbol", "entrez_gene")
+  geneIdType = c("ensembl_gene", "gene_symbol", "entrez_gene")
 )
 }
 \arguments{
-\item{pathway_names}{Character vector of MSigDB pathway names
+\item{pathwayNames}{Character vector of MSigDB pathway names
 (i.e. \code{gs_name} values). If \code{NULL} (default), all pathways in the
 requested collection/subcollection are returned.}
 
@@ -26,7 +26,7 @@ requested collection/subcollection are returned.}
 \item{subcollection}{Optional MSigDB sub-collection (e.g. \code{"GO:BP"}).
 \code{NULL} (default) returns the full collection.}
 
-\item{gene_id_type}{Which gene identifier to use for the returned vectors.
+\item{geneIdType}{Which gene identifier to use for the returned vectors.
 One of \code{"ensembl_gene"} (default), \code{"gene_symbol"}, or \code{"entrez_gene"}.}
 }
 \value{
@@ -42,7 +42,7 @@ Useful in two situations:
 \itemize{
 \item Inspecting the gene members of specific pathways (e.g. the top
 pathways from a cluster after running the workflow).
-\item Building a \code{geneSetsList} from scratch without going through
+\item Building a list of gene sets (\code{geneSets}) from scratch without going through
 \code{pairedGSEA::prepare_msigdb()}.
 }
 }
@@ -50,13 +50,13 @@ pathways from a cluster after running the workflow).
 \donttest{
 if (requireNamespace("msigdbr", quietly = TRUE)) {
     # Hallmark gene sets (gene symbols)
-    hallmark <- getGeneSets(collection = "H", gene_id_type = "gene_symbol")
+    hallmark <- getGeneSets(collection = "H", geneIdType = "gene_symbol")
 
     # Just the genes of two specific pathways
     twoSets <- getGeneSets(
-        pathway_names = c("HALLMARK_APOPTOSIS", "HALLMARK_HYPOXIA"),
+        pathwayNames = c("HALLMARK_APOPTOSIS", "HALLMARK_HYPOXIA"),
         collection = "H",
-        gene_id_type = "gene_symbol"
+        geneIdType = "gene_symbol"
     )
     lengths(twoSets)
 }

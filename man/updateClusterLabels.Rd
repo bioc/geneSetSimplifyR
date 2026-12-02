@@ -4,15 +4,10 @@
 \alias{updateClusterLabels}
 \title{Rename a cluster}
 \usage{
-updateClusterLabels(
-  geneSetsList,
-  resolution = NULL,
-  clusterNumber,
-  newClusterName
-)
+updateClusterLabels(x, resolution = NULL, clusterNumber, newClusterName)
 }
 \arguments{
-\item{geneSetsList}{'gsList' object that has been clustered and labeled.}
+\item{x}{'gsList' object that has been clustered and labeled.}
 
 \item{resolution}{Numeric. The clustering resolution of the cluster to
 rename. It must have been used as a resolution in \code{clusterGeneSets()}.
@@ -36,7 +31,7 @@ The original label is kept and reported as \code{initial_cluster_label} by
 \examples{
 data(exampleGsList)
 gsListObject <- updateClusterLabels(
-    geneSetsList = exampleGsList,
+    exampleGsList,
     clusterNumber = 0,
     newClusterName = 'cancer response'
 )

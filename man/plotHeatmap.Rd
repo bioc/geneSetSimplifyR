@@ -5,7 +5,7 @@
 \title{Plot enrichment as heatmap}
 \usage{
 plotHeatmap(
-  geneSetsList,
+  x,
   resolution = NULL,
   plotFrom = c("nlog10pval", "enrichment_score"),
   summaryStat = c("median", "max", "mean"),
@@ -19,7 +19,7 @@ plotHeatmap(
 )
 }
 \arguments{
-\item{geneSetsList}{'gsList' object with clusters and labels.}
+\item{x}{'gsList' object with clusters and labels.}
 
 \item{resolution}{The cluster resolution to plot. Default \code{NULL} uses the
 active resolution: the optimal resolution found by \code{clusterGeneSets()}, or

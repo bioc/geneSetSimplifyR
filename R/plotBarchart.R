@@ -3,7 +3,7 @@
 #' @description Creates a bar chart showing the number of gene sets in each
 #'   cluster, per source when there are several.
 #'
-#' @param geneSetsList 'gsList' object with clusters and labels.
+#' @param x 'gsList' object with clusters and labels.
 #' @param resolution The cluster resolution to plot. Default `NULL` uses the
 #'   active resolution: the optimal resolution found by `clusterGeneSets()`, or
 #'   the one last set with `updateResolution()` or `updateClusterLabels()`.
@@ -20,15 +20,15 @@
 #' plotBarchart(exampleGsList)
 #' plotBarchart(exampleGsList, resolution = 0.6, highlightClusterNo = 1)
 plotBarchart <- function(
-    geneSetsList,
+    x,
     resolution = NULL,
     removeClusterId = FALSE,
     highlightClusterNo = NULL
     ) {
-    checkGsList(geneSetsList)
+    checkGsList(x)
 
     clusterNameToHighlight <- highlightedClusterNames(
-        geneSetsList = geneSetsList,
+        x = x,
         resolution = resolution,
         highlightClusterNo = highlightClusterNo,
         removeClusterId = removeClusterId
@@ -36,7 +36,7 @@ plotBarchart <- function(
 
     plotData <-
         extractTable(
-            geneSetsList,
+            x,
             resolution = resolution,
             removeClusterId = removeClusterId,
             summarize = TRUE
@@ -47,7 +47,7 @@ plotBarchart <- function(
         levels = rev(unique(plotData$cluster))
     )
 
-    nCond <- countConditions(geneSetsList)
+    nCond <- countConditions(x)
 
     if ( nCond != '1' ) {
         p1 <-

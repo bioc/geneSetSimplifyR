@@ -5,7 +5,7 @@
 \title{Scatter plot of UMAP dimensionality reduction}
 \usage{
 plotUMAP(
-  geneSetsList,
+  x,
   resolution = NULL,
   removeClusterId = FALSE,
   interactive = FALSE,
@@ -21,7 +21,7 @@ plotUMAP(
 )
 }
 \arguments{
-\item{geneSetsList}{'gsList' object with clusters and labels.}
+\item{x}{'gsList' object with clusters and labels.}
 
 \item{resolution}{The cluster resolution to plot. Default \code{NULL} uses the
 active resolution: the optimal resolution found by \code{clusterGeneSets()}, or

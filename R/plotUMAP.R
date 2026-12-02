@@ -9,7 +9,7 @@
 #'   set was found significant in either or both sources. With three or more
 #'   sources, points are not shaped.
 #'
-#' @param geneSetsList 'gsList' object with clusters and labels.
+#' @param x 'gsList' object with clusters and labels.
 #' @param resolution The cluster resolution to plot. Default `NULL` uses the
 #'   active resolution: the optimal resolution found by `clusterGeneSets()`, or
 #'   the one last set with `updateResolution()` or `updateClusterLabels()`.
@@ -43,7 +43,7 @@
 #' plotUMAP(exampleGsList)
 #' plotUMAP(exampleGsList, highlightClusterNo = 0, removeClusterId = TRUE)
 plotUMAP <- function(
-    geneSetsList,
+    x,
     resolution = NULL,
     removeClusterId = FALSE,
     interactive = FALSE,
@@ -57,32 +57,32 @@ plotUMAP <- function(
     highlightLabelAlpha = 1,
     highlightLabelSize = 5
     ) {
-    checkGsList(geneSetsList)
+    checkGsList(x)
 
     clusterNameToHighlight <- highlightedClusterNames(
-        geneSetsList = geneSetsList,
+        x = x,
         resolution = resolution,
         highlightClusterNo = highlightClusterNo,
         removeClusterId = removeClusterId
     )
 
-    geneSetsList <- changeUsedResolution(
-        geneSetsList = geneSetsList,
+    x <- changeUsedResolution(
+        x = x,
         resolution = resolution,
         removeClusterId = removeClusterId
     )
 
     ### Shape the points by source or by direction of enrichment
-    nCond <- countConditions(geneSetsList)
-    geneSetIds <- geneSetsList@cluster@meta.data$gene_set
+    nCond <- countConditions(x)
+    geneSetIds <- x@cluster@meta.data$gene_set
     shapeBy <- NULL
     shapeTitle <- NULL
     hoverVars <- c("ident", "nCount_GSEA")
 
     if( nCond == '2' ) {
-        sourcesPerGeneSet <- table(geneSetsList@enrichmentScore$pathway)
-        firstSource <- geneSetsList@enrichmentScore$source[match(
-            geneSetIds, geneSetsList@enrichmentScore$pathway
+        sourcesPerGeneSet <- table(x@enrichmentScore$pathway)
+        firstSource <- x@enrichmentScore$source[match(
+            geneSetIds, x@enrichmentScore$pathway
         )]
         geneSetSource <- ifelse(
             as.vector(sourcesPerGeneSet[geneSetIds]) > 1,
@@ -90,10 +90,10 @@ plotUMAP <- function(
             firstSource
         )
 
-        geneSetsList@cluster <- SeuratObject::AddMetaData(
-            object = geneSetsList@cluster,
+        x@cluster <- SeuratObject::AddMetaData(
+            object = x@cluster,
             metadata = stats::setNames(
-                geneSetSource, colnames(geneSetsList@cluster)
+                geneSetSource, colnames(x@cluster)
             ),
             col.name = 'source'
         )
@@ -103,13 +103,13 @@ plotUMAP <- function(
     }
 
     hasEnrichmentScore <-
-        ! all(is.na( geneSetsList@enrichmentScore$enrichment_score ))
+        ! all(is.na( x@enrichmentScore$enrichment_score ))
 
     if( nCond == '1' && hasEnrichmentScore ) {
         # Matched by gene-set name; the rows of 'enrichmentScore' need not be in
         # the same order as the gene sets in the Seurat object.
-        enrichmentScore <- geneSetsList@enrichmentScore$enrichment_score[match(
-            geneSetIds, geneSetsList@enrichmentScore$pathway
+        enrichmentScore <- x@enrichmentScore$enrichment_score[match(
+            geneSetIds, x@enrichmentScore$pathway
         )]
         enrichmentScoreSign <- dplyr::case_when(
             enrichmentScore > 0 ~ 'Positive',
@@ -118,12 +118,12 @@ plotUMAP <- function(
             TRUE ~ 'Missing'
         )
 
-        geneSetsList@cluster <- Seurat::AddMetaData(
-            object = geneSetsList@cluster,
+        x@cluster <- Seurat::AddMetaData(
+            object = x@cluster,
             metadata = data.frame(
                 enrichment_score_sign = enrichmentScoreSign,
                 enrichment_score = enrichmentScore,
-                row.names = colnames(geneSetsList@cluster)
+                row.names = colnames(x@cluster)
             )
         )
         shapeBy <- 'enrichment_score_sign'
@@ -132,7 +132,7 @@ plotUMAP <- function(
     }
 
     pUMAP <- Seurat::DimPlot(
-        geneSetsList@cluster,
+        x@cluster,
         label = TRUE,
         label.box = TRUE,
         repel = TRUE,
@@ -170,7 +170,7 @@ plotUMAP <- function(
         labs(title = 'Gene Set Clustering')
 
     if (interactive) {
-        hoverInfo <- Seurat::FetchData(geneSetsList@cluster, vars = hoverVars)
+        hoverInfo <- Seurat::FetchData(x@cluster, vars = hoverVars)
         colnames(hoverInfo)[colnames(hoverInfo) == 'ident'] <- 'cluster'
         colnames(hoverInfo)[colnames(hoverInfo) == 'nCount_GSEA'] <- 'genes'
         return(Seurat::HoverLocator(plot = pUMAP[[1]], information = hoverInfo))

@@ -6,7 +6,7 @@
 #'   clusters is the average SNN distance (1 - SNN similarity) between their
 #'   gene sets, and clusters are joined by complete linkage.
 #'
-#' @param geneSetsList 'gsList' object with clusters and labels.
+#' @param x 'gsList' object with clusters and labels.
 #' @param resolution The cluster resolution to plot. Default `NULL` uses the
 #'   active resolution: the optimal resolution found by `clusterGeneSets()`, or
 #'   the one last set with `updateResolution()` or `updateClusterLabels()`.
@@ -24,27 +24,27 @@
 #' plotDendrogram(exampleGsList)
 #' hc <- attr(plotDendrogram(exampleGsList), "hclust")
 plotDendrogram <- function(
-    geneSetsList,
+    x,
     resolution = NULL,
     removeClusterId = FALSE,
     highlightClusterNo = NULL
     )  {
-    checkGsList(geneSetsList)
+    checkGsList(x)
 
     clusterNameToHighlight <- highlightedClusterNames(
-        geneSetsList = geneSetsList,
+        x = x,
         resolution = resolution,
         highlightClusterNo = highlightClusterNo,
         removeClusterId = removeClusterId
     )
 
-    geneSetsList <- changeUsedResolution(
-        geneSetsList = geneSetsList,
+    x <- changeUsedResolution(
+        x = x,
         resolution = resolution,
         removeClusterId = removeClusterId
     )
 
-    clusterIdents <- geneSetsList@cluster@active.ident
+    clusterIdents <- x@cluster@active.ident
     clusterOf <- as.character(clusterIdents)
     clusterVec <- levels(droplevels(clusterIdents))
 
@@ -56,7 +56,7 @@ plotDendrogram <- function(
     }
 
     ### Average distance between the gene sets of each pair of clusters
-    distMat <- as.matrix(1 - geneSetsList@cluster@graphs$GSEA_snn)
+    distMat <- as.matrix(1 - x@cluster@graphs$GSEA_snn)
     distMat <- distMat[names(clusterIdents), names(clusterIdents)]
 
     avgDist <- matrix(

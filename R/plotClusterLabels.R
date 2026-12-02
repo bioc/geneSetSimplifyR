@@ -6,7 +6,7 @@
 #'   Labels are the original ones from `labelClusters()`, also after a rename
 #'   with `updateClusterLabels()`.
 #'
-#' @param geneSetsList 'gsList' object that has been clustered and labeled.
+#' @param x 'gsList' object that has been clustered and labeled.
 #' @param clusterNumber Which cluster to plot, given by its cluster number.
 #' @param resolution The cluster resolution to plot. Default `NULL` uses the
 #'   active resolution: the optimal resolution found by `clusterGeneSets()`, or
@@ -20,19 +20,19 @@
 #'
 #' @examples
 #' data(exampleGsList)
-#' plotClusterLabels(geneSetsList = exampleGsList, clusterNumber = 0)
+#' plotClusterLabels(exampleGsList, clusterNumber = 0)
 plotClusterLabels <- function(
-    geneSetsList,
+    x,
     clusterNumber,
     resolution = NULL,
     nLabels = 5,
     maxChar = 50
     ) {
-    checkGsList(geneSetsList)
+    checkGsList(x)
 
-    resolutionColumn <- resolveResolutionColumn(geneSetsList, resolution)
+    resolutionColumn <- resolveResolutionColumn(x, resolution)
 
-    clusterIds <- levels(geneSetsList@cluster@meta.data[[resolutionColumn]])
+    clusterIds <- levels(x@cluster@meta.data[[resolutionColumn]])
     if (missing(clusterNumber) || length(clusterNumber) != 1L ||
         !as.character(clusterNumber) %in% clusterIds) {
         stop(
@@ -45,13 +45,13 @@ plotClusterLabels <- function(
     {
         ### The TF-IDF panel shows the automatic labels, not renamed ones
         if( 'org_label' %in%
-            colnames(geneSetsList@labels[[resolutionColumn]]$labelsDefault) ) {
-            geneSetsList@labels[[resolutionColumn]]$labelsDefault$label <-
-                geneSetsList@labels[[resolutionColumn]]$labelsDefault$org_label
+            colnames(x@labels[[resolutionColumn]]$labelsDefault) ) {
+            x@labels[[resolutionColumn]]$labelsDefault$label <-
+                x@labels[[resolutionColumn]]$labelsDefault$org_label
         }
 
         localIntegrated <-
-            geneSetsList@labels[[resolutionColumn]]$labelsDefault %>%
+            x@labels[[resolutionColumn]]$labelsDefault %>%
             # rows added by updateClusterLabels() have no automatic label or
             # score
             dplyr::filter(cluster == clusterNumber, !is.na(label)) %>%
@@ -69,7 +69,7 @@ plotClusterLabels <- function(
             )
 
         localTFIDF <-
-            geneSetsList@labels[[resolutionColumn]]$labelsTFIDF %>%
+            x@labels[[resolutionColumn]]$labelsTFIDF %>%
             dplyr::filter(cluster == clusterNumber) %>%
             dplyr::rename(value = tf_idf) %>%
             dplyr::mutate(
@@ -85,7 +85,7 @@ plotClusterLabels <- function(
             )
 
         localCentrality <-
-            geneSetsList@labels[[resolutionColumn]]$labelsCentrality %>%
+            x@labels[[resolutionColumn]]$labelsCentrality %>%
             dplyr::filter(cluster == clusterNumber) %>%
             dplyr::rename(
                 value = centrality_score,
@@ -103,7 +103,7 @@ plotClusterLabels <- function(
                 measure
             )
 
-        clusterMeta <- geneSetsList@cluster@meta.data
+        clusterMeta <- x@cluster@meta.data
         gsInCluster <- clusterMeta$gene_set[
             as.character(clusterMeta[[resolutionColumn]]) ==
                 as.character(clusterNumber)
@@ -113,7 +113,7 @@ plotClusterLabels <- function(
         # which would otherwise collapse to a plain vector and break
         # colSums()/apply().
         clusterMembership <-
-            geneSetsList@genesetsDataframe[, gsInCluster, drop = FALSE]
+            x@genesetsDataframe[, gsInCluster, drop = FALSE]
 
         localGsSize <-
             tibble::tibble(
@@ -130,9 +130,9 @@ plotClusterLabels <- function(
             apply(
                 X = clusterMembership,
                 MARGIN = 2,
-                function(x) {
-                    rownames(geneSetsList@genesetsDataframe)[which(
-                        x == 1
+                function(column) {
+                    rownames(x@genesetsDataframe)[which(
+                        column == 1
                     )]
                 }
             ) %>%
@@ -151,7 +151,7 @@ plotClusterLabels <- function(
             )
 
         ### Words of the gene-set names, prepared as in labelClusters()
-        labelSettings <- labelingSettings(geneSetsList)
+        labelSettings <- labelingSettings(x)
         nameWords <- stringr::str_replace_all(gsInCluster, "_", " ")
         if (labelSettings$removeFirstWord) {
             nameWords <- stringr::str_remove(nameWords, "^\\S+\\s*")
@@ -251,11 +251,11 @@ plotClusterLabels <- function(
 
 #' Settings used by labelClusters()
 #'
-#' @param geneSetsList A labeled 'gsList' object.
+#' @param x A labeled 'gsList' object.
 #' @return A list with `removeFirstWord` and `stopWords`.
 #' @keywords internal
-labelingSettings <- function(geneSetsList) {
-    meta <- geneSetsList@metadata
+labelingSettings <- function(x) {
+    meta <- x@metadata
     list(
         removeFirstWord = isTRUE(meta$remove_first_word),
         stopWords = if (is.null(meta$stop_words)) {

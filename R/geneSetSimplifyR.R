@@ -7,7 +7,7 @@
 #' pages: \code{\link{initializeList}}, \code{\link{clusterGeneSets}},
 #' \code{\link{labelClusters}}
 #'
-#' @param geneSetsList A list containing the gene sets to be analyzed. The name
+#' @param geneSets A list containing the gene sets to be analyzed. The name
 #'   of each element in the list should be a gene set and each element should
 #'   contain the genes belonging to that gene set. Alternatively, the path to a
 #'   GMT file with the gene sets.
@@ -43,13 +43,13 @@
 #' @examples
 #' data(exampleGeneSets, exampleEnrichment)
 #' gsListObject <- geneSetSimplifyR(
-#'     geneSetsList = exampleGeneSets,
+#'     geneSets = exampleGeneSets,
 #'     geneSetsDF = exampleEnrichment,
 #'     verbose = FALSE
 #' )
 #' gsListObject
 geneSetSimplifyR <- function(
-    geneSetsList,
+    geneSets,
     geneSetsDF = NULL,
     resolution = c(0.1, 0.3, 0.6, 1.1, 1.6, 2.1, 2.6, 3.1, 4.1, 5.1),
     verbose = TRUE,
@@ -58,26 +58,26 @@ geneSetSimplifyR <- function(
     stopWords = geneSetSimplifyR::stopWords,
     nLabels = 10
     ) {
-    geneSetsList <- initializeList(
-        geneSetsList = geneSetsList,
+    x <- initializeList(
+        geneSets = geneSets,
         geneSetsDF = geneSetsDF,
         verbose = verbose
     )
 
-    geneSetsList <- clusterGeneSets(
-        geneSetsList = geneSetsList,
+    x <- clusterGeneSets(
+        x = x,
         resolution = resolution,
         verbose = verbose,
         K = K
     )
 
-    geneSetsList <- labelClusters(
-        geneSetsList = geneSetsList,
+    x <- labelClusters(
+        x = x,
         stopWords = stopWords,
         nLabels = nLabels,
         removeFirstWord = removeFirstWord,
         verbose = verbose
     )
 
-    return(geneSetsList)
+    return(x)
 }

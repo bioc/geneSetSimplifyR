@@ -1,6 +1,6 @@
 #' Get labels for cluster resolution
 #'
-#' @param geneSetsList 'gsList' object with clustered gene sets
+#' @param x 'gsList' object with clustered gene sets
 #' @param stopWords Vector with stop words. Default is provided in
 #'   'data(stopWords)'.
 #' @param clusterResolution Resolution to label.
@@ -16,13 +16,13 @@
 #' @noRd
 #'
 getLabels <- function(
-    geneSetsList,
+    x,
     stopWords,
     clusterResolution,
     nLabels = 10,
     removeFirstWord = FALSE
 ) {
-    seuratObj <- geneSetsList@cluster
+    seuratObj <- x@cluster
 
     wordsDataset <- tibble::tibble()
     centralGenesets <- tibble::tibble()
@@ -109,7 +109,7 @@ getLabels <- function(
             dplyr::bind_rows(centralGenesets, centralGenesetsCluster)
     }
 
-    geneSetsList@labels[[clusterResolution]][["labelsCentrality"]] <-
+    x@labels[[clusterResolution]][["labelsCentrality"]] <-
         centralGenesets %>%
         dplyr::mutate(cluster = as.numeric(cluster)) %>%
         dplyr::group_by(cluster) %>%
@@ -147,7 +147,7 @@ getLabels <- function(
         tidytext::bind_tf_idf(label, cluster, n) %>%
         dplyr::select(cluster, label, tf_idf)
 
-    geneSetsList@labels[[clusterResolution]][["labelsTFIDF"]] <-
+    x@labels[[clusterResolution]][["labelsTFIDF"]] <-
         clustersTFIDF %>%
         dplyr::mutate(cluster = as.numeric(cluster)) %>%
         dplyr::group_by(cluster) %>%
@@ -248,9 +248,9 @@ getLabels <- function(
             )
     }
 
-    geneSetsList@labels[[clusterResolution]][["labelsDefault"]] <-
+    x@labels[[clusterResolution]][["labelsDefault"]] <-
         labelsDefault %>%
         dplyr::select(label, cluster, weighted_score)
 
-    return(geneSetsList)
+    return(x)
 }

@@ -3,7 +3,7 @@
 #' @description Creates a heatmap summarizing the enrichment of each gene-set
 #'   cluster in each source (useful for datasets with many data sources).
 #'
-#' @param geneSetsList 'gsList' object with clusters and labels.
+#' @param x 'gsList' object with clusters and labels.
 #' @param resolution The cluster resolution to plot. Default `NULL` uses the
 #'   active resolution: the optimal resolution found by `clusterGeneSets()`, or
 #'   the one last set with `updateResolution()` or `updateClusterLabels()`.
@@ -53,7 +53,7 @@
 #'     summaryStat = 'mean'
 #' )
 plotHeatmap <- function(
-    geneSetsList,
+    x,
     resolution = NULL,
     plotFrom = c('nlog10pval', 'enrichment_score'),
     summaryStat = c('median', 'max', 'mean'),
@@ -65,24 +65,24 @@ plotHeatmap <- function(
     drawPlot = TRUE,
     scaleCols = "auto"
     ) {
-    checkGsList(geneSetsList)
+    checkGsList(x)
 
     summaryStat <- match.arg(summaryStat)
 
     plotFrom <- validatePlotFrom(
-        geneSetsList = geneSetsList,
+        x = x,
         plotFrom = plotFrom
     )
 
     if (identical(scaleCols, "auto")) {
-        scaleCols <- countConditions(geneSetsList) == '3+'
+        scaleCols <- countConditions(x) == '3+'
     }
     if (!is.logical(scaleCols) || length(scaleCols) != 1L || is.na(scaleCols)) {
         stop("'scaleCols' should be \"auto\", TRUE or FALSE.")
     }
 
     clusterNameToHighlight <- highlightedClusterNames(
-        geneSetsList = geneSetsList,
+        x = x,
         resolution = resolution,
         highlightClusterNo = highlightClusterNo,
         removeClusterId = removeClusterId
@@ -90,7 +90,7 @@ plotHeatmap <- function(
 
     plotData <-
         summarizeEnrichment(
-            geneSetsList = geneSetsList,
+            x = x,
             resolution = resolution,
             scoreColumn = plotFrom,
             summaryStat = summaryStat,
@@ -135,7 +135,7 @@ plotHeatmap <- function(
     ### NA
     clusteringMatrix <- plotMatrix
     clusteringMatrix[is.na(clusteringMatrix)] <- 0
-    doHCluster <- countConditions(geneSetsList) != '1'
+    doHCluster <- countConditions(x) != '1'
     clusterRows <- FALSE
     clusterCols <- FALSE
     if (doHCluster && nrow(plotMatrix) > 1) {

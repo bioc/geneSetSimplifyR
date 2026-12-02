@@ -7,9 +7,9 @@
 parsePairedGSEA(
   oraResult,
   geneSets,
-  cutoff_exp = 0.05,
-  cutoff_splicing = 0.05,
-  cutoff_paired = 0.05
+  cutoffExp = 0.05,
+  cutoffSplicing = 0.05,
+  cutoffPaired = 0.05
 )
 }
 \arguments{
@@ -20,19 +20,19 @@ columns for each enabled block.}
 \item{geneSets}{Named list of gene-set memberships (the same one passed to
 \code{pairedGSEA::paired_ora()}).}
 
-\item{cutoff_exp}{padj cutoff for the expression block, or \code{NULL} to skip
+\item{cutoffExp}{padj cutoff for the expression block, or \code{NULL} to skip
 using expression. Default 0.05.}
 
-\item{cutoff_splicing}{padj cutoff for the splicing block, or \code{NULL} to
+\item{cutoffSplicing}{padj cutoff for the splicing block, or \code{NULL} to
 skip using splicing. Default 0.05.}
 
-\item{cutoff_paired}{padj cutoff for the paired block, or \code{NULL} to skip
+\item{cutoffPaired}{padj cutoff for the paired block, or \code{NULL} to skip
 it. Default 0.05.}
 }
 \value{
 A list with:
 \describe{
-\item{\code{geneSetsList}}{\code{geneSets} filtered to pathways passing at least
+\item{\code{geneSets}}{\code{geneSets} filtered to pathways passing at least
 one cutoff.}
 \item{\code{geneSetsDF}}{Long-format data frame: \code{source}, \code{pathway},
 \code{enrichment_score}, \code{padj} and \code{pval} (when \code{oraResult} has
@@ -41,7 +41,7 @@ one cutoff.}
 }
 \description{
 Converts \code{pairedGSEA::paired_ora()} output into the two inputs
-\code{geneSetSimplifyR()} needs: \code{geneSetsList} and \code{geneSetsDF} (with \code{source},
+\code{geneSetSimplifyR()} needs: \code{geneSets} and \code{geneSetsDF} (with \code{source},
 \code{pathway}, \code{enrichment_score}). Each of the three blocks (expression,
 splicing, paired) is filtered by its own padj cutoff and added as a
 separate \code{source}. Pathways passing multiple cutoffs appear once per
@@ -63,13 +63,13 @@ oraResult <- data.frame(
 parsed <- parsePairedGSEA(
     oraResult       = oraResult,
     geneSets        = exampleGeneSets,
-    cutoff_exp      = 0.05,
-    cutoff_splicing = 0.05,
-    cutoff_paired   = NULL
+    cutoffExp      = 0.05,
+    cutoffSplicing = 0.05,
+    cutoffPaired   = NULL
 )
 table(parsed$geneSetsDF$source)
 gss <- geneSetSimplifyR(
-    geneSetsList = parsed$geneSetsList,
+    geneSets = parsed$geneSets,
     geneSetsDF   = parsed$geneSetsDF,
     resolution   = 1.1,
     verbose      = FALSE

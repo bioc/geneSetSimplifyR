@@ -4,10 +4,10 @@
 \alias{resolveResolutionColumn}
 \title{Resolve which resolution a function should use}
 \usage{
-resolveResolutionColumn(geneSetsList, resolution = NULL)
+resolveResolutionColumn(x, resolution = NULL)
 }
 \arguments{
-\item{geneSetsList}{A clustered 'gsList' object.}
+\item{x}{A clustered 'gsList' object.}
 
 \item{resolution}{\code{NULL} or a single resolution that was clustered.}
 }

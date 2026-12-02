@@ -3,7 +3,7 @@
 #' @description Creates a lollipop plot showing the summarized enrichment and
 #'   size of each gene-set cluster.
 #'
-#' @param geneSetsList 'gsList' object with clusters and labels.
+#' @param x 'gsList' object with clusters and labels.
 #' @param resolution The cluster resolution to plot. Default `NULL` uses the
 #'   active resolution: the optimal resolution found by `clusterGeneSets()`, or
 #'   the one last set with `updateResolution()` or `updateClusterLabels()`.
@@ -32,24 +32,24 @@
 #' plotEnrichments(exampleGsList)
 #' plotEnrichments(exampleGsList, summaryStat = 'mean', highlightClusterNo = 0)
 plotEnrichments <- function(
-    geneSetsList,
+    x,
     resolution = NULL,
     plotFrom = c('nlog10pval', 'enrichment_score'),
     summaryStat = c('median', 'max', 'mean'),
     removeClusterId = FALSE,
     highlightClusterNo = NULL
     ) {
-    checkGsList(geneSetsList)
+    checkGsList(x)
 
     summaryStat <- match.arg(summaryStat)
 
     plotFrom <- validatePlotFrom(
-        geneSetsList = geneSetsList,
+        x = x,
         plotFrom = plotFrom
     )
 
     clusterNameToHighlight <- highlightedClusterNames(
-        geneSetsList = geneSetsList,
+        x = x,
         resolution = resolution,
         highlightClusterNo = highlightClusterNo,
         removeClusterId = removeClusterId
@@ -57,7 +57,7 @@ plotEnrichments <- function(
 
     plotData <-
         summarizeEnrichment(
-            geneSetsList = geneSetsList,
+            x = x,
             resolution = resolution,
             scoreColumn = plotFrom,
             summaryStat = summaryStat,
@@ -72,7 +72,7 @@ plotEnrichments <- function(
     )
 
 
-    nCond <- countConditions(geneSetsList)
+    nCond <- countConditions(x)
 
     if ( nCond != '1' ) {
         p1 <-

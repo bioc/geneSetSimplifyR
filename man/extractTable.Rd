@@ -4,15 +4,10 @@
 \alias{extractTable}
 \title{Extract summary table of clustering}
 \usage{
-extractTable(
-  geneSetsList,
-  resolution = NULL,
-  summarize = TRUE,
-  removeClusterId = TRUE
-)
+extractTable(x, resolution = NULL, summarize = TRUE, removeClusterId = TRUE)
 }
 \arguments{
-\item{geneSetsList}{'gsList' object with clusters and labels.}
+\item{x}{'gsList' object with clusters and labels.}
 
 \item{resolution}{Numeric. Resolution to extract the table for. Default
 \code{NULL} uses the active resolution: the optimal resolution found by

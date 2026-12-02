@@ -16,7 +16,7 @@ data(exampleGeneSets, exampleEnrichment)
 
 set.seed(42)
 exampleGsList <- geneSetSimplifyR(
-    geneSetsList = exampleGeneSets,
+    geneSets = exampleGeneSets,
     geneSetsDF = exampleEnrichment,
     verbose = FALSE,
     # The gene-set names start with the name of their author, e.g.

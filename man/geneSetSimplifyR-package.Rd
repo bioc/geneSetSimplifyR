@@ -10,7 +10,6 @@ Simplifies the results of gene-set enrichment analysis (GSEA) by clustering the 
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://isoformanalysisgroup.github.io/geneSetSimplifyR/}
   \item \url{https://github.com/IsoformAnalysisGroup/geneSetSimplifyR}
   \item Report bugs at \url{https://github.com/IsoformAnalysisGroup/geneSetSimplifyR/issues}
 }

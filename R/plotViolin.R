@@ -4,7 +4,7 @@
 #'   cluster, by default their -log10 p-values (or enrichment scores when no
 #'   p-values were supplied). Clusters are ordered by their median value.
 #'
-#' @param geneSetsList 'gsList' object with clusters and labels.
+#' @param x 'gsList' object with clusters and labels.
 #' @param resolution The cluster resolution to plot. Default `NULL` uses the
 #'   active resolution: the optimal resolution found by `clusterGeneSets()`, or
 #'   the one last set with `updateResolution()` or `updateClusterLabels()`.
@@ -32,35 +32,35 @@
 #'     removeClusterId = TRUE
 #' )
 plotViolin <- function(
-    geneSetsList,
+    x,
     resolution = NULL,
     plotFrom = c('nlog10pval', 'enrichment_score'),
     removeClusterId = FALSE,
     highlightClusterNo = NULL
     ) {
-    checkGsList(geneSetsList)
+    checkGsList(x)
 
     plotFrom <- validatePlotFrom(
-        geneSetsList = geneSetsList,
+        x = x,
         plotFrom = plotFrom
     )
 
     clusterNameToHighlight <- highlightedClusterNames(
-        geneSetsList = geneSetsList,
+        x = x,
         resolution = resolution,
         highlightClusterNo = highlightClusterNo,
         removeClusterId = removeClusterId
     )
 
-    geneSetsList <- changeUsedResolution(
-        geneSetsList = geneSetsList,
+    x <- changeUsedResolution(
+        x = x,
         resolution = resolution,
         removeClusterId = removeClusterId
     )
 
     ### One row per gene set and source, with its cluster label
-    clusterIdents <- geneSetsList@cluster@active.ident
-    df <- geneSetsList@enrichmentScore
+    clusterIdents <- x@cluster@active.ident
+    df <- x@enrichmentScore
     df$clusterLabel <- clusterIdents[match(df$pathway, names(clusterIdents))]
     df$value <- df[[plotFrom]]
     df <- df[!is.na(df$value) & !is.na(df$clusterLabel), , drop = FALSE]
@@ -77,7 +77,7 @@ plotViolin <- function(
         dplyr::filter(dplyr::n() > 1) %>%
         dplyr::ungroup()
 
-    nCond <- countConditions(geneSetsList)
+    nCond <- countConditions(x)
 
     if ( nCond != '1' ) {
         p1 <-
