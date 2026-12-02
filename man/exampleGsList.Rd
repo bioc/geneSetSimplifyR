@@ -11,7 +11,7 @@ A 'gsList' object (see \linkS4class{gsList}).
 Made from \code{exampleGeneSets} and \code{exampleEnrichment}.
 }
 \usage{
-exampleGsList
+data(exampleGsList)
 }
 \description{
 A 'gsList' object made with \code{geneSetSimplifyR(exampleGeneSets, exampleEnrichment, removeFirstWord = TRUE)}: 196 gene sets from 2 sources

@@ -17,7 +17,7 @@ restricted to the genes tested in the enrichment analysis of
 \url{https://www.gsea-msigdb.org/gsea/msigdb}
 }
 \usage{
-exampleGeneSets
+data(exampleGeneSets)
 }
 \description{
 The 196 gene sets that are significant in \code{exampleEnrichment}, as a named

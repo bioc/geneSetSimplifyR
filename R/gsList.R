@@ -77,7 +77,9 @@ setValidity("gsList", function(object) {
     enrichment <- object@enrichmentScore
     if (ncol(object@membership) || nrow(enrichment)) {
         if (!"pathway" %in% colnames(enrichment)) {
-            problems <- c(problems, "'enrichmentScore' has no 'pathway' column.")
+            problems <- c(
+                problems, "'enrichmentScore' has no 'pathway' column."
+            )
         } else if (!setequal(enrichment$pathway, geneSetNames)) {
             problems <- c(
                 problems,

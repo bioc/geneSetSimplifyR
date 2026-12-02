@@ -362,8 +362,8 @@ selectResolution <- function(resolutions, scores) {
                 "The selected resolution (", bestRes, ") is the highest one ",
                 "tested, so a higher resolution may have a higher silhouette ",
                 "score. Consider adding higher resolutions, e.g. ",
-                "'resolution = c(..., ", bestRes, ", ", signif(bestRes * 1.5, 2),
-                ", ", signif(bestRes * 2, 2), ")'.",
+                "'resolution = c(..., ", bestRes, ", ",
+                signif(bestRes * 1.5, 2), ", ", signif(bestRes * 2, 2), ")'.",
                 call. = FALSE
             )
         }

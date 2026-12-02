@@ -23,7 +23,7 @@ of Isoform Switches in Human Cancers. Mol Cancer Res. 2017;15(9):1206-1220.
 \code{inst/scripts/make-exampleEnrichment.R}.
 }
 \usage{
-exampleEnrichment
+data(exampleEnrichment)
 }
 \description{
 fgsea results for the TCGA colon adenocarcinoma data analyzed in

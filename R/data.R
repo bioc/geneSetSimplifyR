@@ -8,6 +8,7 @@
 #'
 #' @format A 'gsList' object (see [gsList-class]).
 #' @source Made from `exampleGeneSets` and `exampleEnrichment`.
+#' @usage data(exampleGsList)
 "exampleGsList"
 
 #' Example Enrichment Results
@@ -36,6 +37,7 @@
 #'   of Isoform Switches in Human Cancers. Mol Cancer Res. 2017;15(9):1206-1220.
 #'   \doi{10.1158/1541-7786.MCR-16-0459}. See
 #'   `inst/scripts/make-exampleEnrichment.R`.
+#' @usage data(exampleEnrichment)
 "exampleEnrichment"
 
 #' Example Gene Sets
@@ -63,6 +65,7 @@
 #'   restricted to the genes tested in the enrichment analysis of
 #'   `exampleEnrichment`. See `inst/scripts/make-exampleGeneSets.R`.
 #'   <https://www.gsea-msigdb.org/gsea/msigdb>
+#' @usage data(exampleGeneSets)
 "exampleGeneSets"
 
 #' Stop Words

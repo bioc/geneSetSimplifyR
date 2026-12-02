@@ -14,7 +14,7 @@
 #' @noRd
 numericClusterFactor <- function(x) {
     x <- as.character(x)
-    asNumber <- suppressWarnings(as.numeric(x))
+    asNumber <- asNumberOrNA(x)
     if (!anyNA(asNumber[!is.na(x)])) {
         uniqueIds <- sort(unique(asNumber))
         ids <- match(asNumber, uniqueIds) - 1L
@@ -23,6 +23,26 @@ numericClusterFactor <- function(x) {
         ids <- match(x, uniqueIds) - 1L
     }
     factor(ids, levels = seq_along(uniqueIds) - 1L)
+}
+
+#' Convert to numbers, giving NA for values that are not numbers
+#'
+#' Like `as.numeric()`, but without the coercion warning.
+#'
+#' @param x A vector.
+#' @return A numeric vector.
+#' @keywords internal
+#' @noRd
+asNumberOrNA <- function(x) {
+    withCallingHandlers(
+        as.numeric(x),
+        warning = function(w) {
+            if (grepl("NAs introduced by coercion", conditionMessage(w),
+                fixed = TRUE)) {
+                invokeRestart("muffleWarning")
+            }
+        }
+    )
 }
 
 #' Build display labels aligned to a set of cluster ids
@@ -153,7 +173,7 @@ resolveResolutionColumn <- function(x, resolution = NULL) {
     available <- availableResolutionColumns(x)
 
     if (!is.null(resolution)) {
-        resolutionNumber <- suppressWarnings(as.numeric(resolution))
+        resolutionNumber <- asNumberOrNA(resolution)
         if (length(resolution) != 1L || is.na(resolutionNumber)) {
             stop("'resolution' should be a single number (or NULL).")
         }

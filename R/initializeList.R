@@ -82,6 +82,83 @@ initializeList <- function(
         message("Checking input...")
     }
 
+    geneSets <- readGeneSets(geneSets)
+    noTable <- is.null(geneSetsDF)
+    geneSetsDF <- checkEnrichmentTable(geneSetsDF, names(geneSets), verbose)
+    pathways <- if (noTable) names(geneSets) else unique(geneSetsDF$pathway)
+
+    emptySets <- pathways[lengths(geneSets[pathways]) == 0]
+    if (length(emptySets)) {
+        warning(
+            length(emptySets),
+            " gene set(s) contain no genes and were removed: ",
+            quoteAndCollapse(utils::head(emptySets, 5)),
+            if (length(emptySets) > 5) ", ..." else "", ".",
+            call. = FALSE
+        )
+        pathways <- setdiff(pathways, emptySets)
+        geneSetsDF <-
+            geneSetsDF[geneSetsDF$pathway %in% pathways, , drop = FALSE]
+    }
+
+    if (!length(pathways)) {
+        stop("No gene sets with genes are left to analyze.")
+    }
+
+    if(verbose) {
+        message("Input is valid. Initializing gsList object...")
+    }
+
+    ### Sorted, so the clustering does not depend on the input order
+    pathways <- sort(pathways, method = "radix")
+    geneSetsDF <- geneSetsDF[
+        order(geneSetsDF$pathway, geneSetsDF$source, method = "radix"),
+        ,
+        drop = FALSE
+    ]
+    rownames(geneSetsDF) <- NULL
+
+    membership <- membershipMatrix(geneSets[pathways])
+    numberOfSources <- dplyr::n_distinct(geneSetsDF$source)
+
+    pkgVersion <- tryCatch(
+        as.character(utils::packageVersion("geneSetSimplifyR")),
+        error = function(e) NA_character_
+    )
+
+    res <- methods::new(
+        "gsList",
+        membership = membership,
+        enrichmentScore = geneSetsDF,
+        metadata = list(
+            n_genes = nrow(membership),
+            n_pathways = ncol(membership),
+            n_sources = numberOfSources,
+            package_version = pkgVersion,
+            initialized_at = Sys.time()
+        )
+    )
+
+    if(verbose) {
+        message(
+            "gsList object created with ", nrow(membership),
+            " genes and ", ncol(membership), " gene sets from ",
+            numberOfSources, " sources"
+        )
+        message("Initialization of gsList object DONE")
+    }
+
+    return(res)
+}
+
+#' Read and check the gene sets given to initializeList()
+#'
+#' @param geneSets A named list of gene sets, the path to a GMT file or a
+#'   GeneSetCollection.
+#' @return A named list of unique, non-missing gene ids per gene set.
+#' @keywords internal
+#' @noRd
+readGeneSets <- function(geneSets) {
     ### Gene sets, possibly from a GMT file or a GeneSetCollection
     if (methods::is(geneSets, "GeneSetCollection")) {
         if (!requireNamespace("GSEABase", quietly = TRUE)) {
@@ -136,14 +213,29 @@ initializeList <- function(
         unique(genes[!is.na(genes) & nzchar(genes)])
     })
 
-    noTable <- FALSE
-    if (is.null(geneSetsDF)) {
+    geneSets
+}
+
+#' Check the enrichment table given to initializeList()
+#'
+#' Standardizes the column names (`NES` -> `enrichment_score`, `pvalue` ->
+#' `pval`), adds `nlog10pval` and `source`, drops list columns and checks the
+#' values.
+#'
+#' @param geneSetsDF The enrichment table, or `NULL`.
+#' @param geneSetNames Names of the gene sets.
+#' @param verbose Logical.
+#' @return The checked table, as a plain data.frame.
+#' @keywords internal
+#' @noRd
+checkEnrichmentTable <- function(geneSetsDF, geneSetNames, verbose = TRUE) {
+    noTable <- is.null(geneSetsDF)
+    if (noTable) {
         geneSetsDF <- data.frame(
-            pathway = names(geneSets),
+            pathway = geneSetNames,
             enrichment_score = NA,
             stringsAsFactors = FALSE
         )
-        noTable <- TRUE
     }
 
     if (!is.data.frame(geneSetsDF)) {
@@ -172,6 +264,63 @@ initializeList <- function(
 
     geneSetsDF <- unique(geneSetsDF)
 
+    geneSetsDF <- standardizeScores(geneSetsDF, verbose)
+    geneSetsDF <- addSourceColumn(geneSetsDF, verbose)
+
+    if ('description' %in% colnames(geneSetsDF)) {
+        geneSetsDF$description <- checkDescriptions(geneSetsDF)
+    }
+
+    ### Drop columns added downstream; the rest stay available to 'plotFrom'
+    reservedColumns <- intersect(
+        colnames(geneSetsDF),
+        c('cluster', 'initial_cluster_label')
+    )
+    if( length(reservedColumns) ) {
+        warning(
+            "The following column(s) of 'geneSetsDF' are reserved for ",
+            "internal use and were removed: ",
+            quoteAndCollapse(reservedColumns), "."
+        )
+
+        geneSetsDF <- geneSetsDF[
+            , setdiff(colnames(geneSetsDF), reservedColumns), drop = FALSE
+        ]
+    }
+
+    duplicatedKeys <- duplicated(geneSetsDF[, c('pathway', 'source')])
+    if (any(duplicatedKeys)) {
+        stop(
+            "Each combination of 'pathway' and 'source' should appear only ",
+            "once in 'geneSetsDF', but these have several (different) rows: ",
+            quoteAndCollapse(
+                utils::head(unique(geneSetsDF$pathway[duplicatedKeys]), 5)
+            ),
+            if (sum(duplicatedKeys) > 5) ", ..." else "", "."
+        )
+    }
+
+    if(!noTable){
+        missingPathways <- setdiff(unique(geneSetsDF$pathway), geneSetNames)
+        if (length(missingPathways)) {
+            stop(
+                length(missingPathways),
+                " pathway(s) of 'geneSetsDF' are not in ",
+                "'geneSets', e.g. ",
+                quoteAndCollapse(utils::head(missingPathways, 5)), "."
+            )
+        }
+    }
+
+    geneSetsDF
+}
+
+#' Standard score columns of the enrichment table
+#'
+#' @return The table with numeric `enrichment_score`, `pval` and `nlog10pval`.
+#' @keywords internal
+#' @noRd
+standardizeScores <- function(geneSetsDF, verbose = TRUE) {
     if(! 'enrichment_score' %in% colnames(geneSetsDF)) {
         if( 'NES' %in% colnames(geneSetsDF) ) {
             if (verbose) {
@@ -227,6 +376,15 @@ initializeList <- function(
         )
     }
 
+    geneSetsDF
+}
+
+#' Check or add the source column of the enrichment table
+#'
+#' @return The table with a character `source` column (`NA` for one source).
+#' @keywords internal
+#' @noRd
+addSourceColumn <- function(geneSetsDF, verbose = TRUE) {
     if( 'source' %in% colnames(geneSetsDF) ) {
         if (anyNA(geneSetsDF$source)) {
             stop(
@@ -252,117 +410,7 @@ initializeList <- function(
         }
     }
 
-    if ('description' %in% colnames(geneSetsDF)) {
-        geneSetsDF$description <- checkDescriptions(geneSetsDF)
-    }
-
-    duplicatedKeys <- duplicated(geneSetsDF[, c('pathway', 'source')])
-    if (any(duplicatedKeys)) {
-        stop(
-            "Each combination of 'pathway' and 'source' should appear only ",
-            "once in 'geneSetsDF', but these have several (different) rows: ",
-            quoteAndCollapse(
-                utils::head(unique(geneSetsDF$pathway[duplicatedKeys]), 5)
-            ),
-            if (sum(duplicatedKeys) > 5) ", ..." else "", "."
-        )
-    }
-
-    if(!noTable){
-        pathways <- unique(geneSetsDF$pathway)
-
-        missingPathways <- setdiff(pathways, names(geneSets))
-        if (length(missingPathways)) {
-            stop(
-                length(missingPathways),
-                " pathway(s) of 'geneSetsDF' are not in ",
-                "'geneSets', e.g. ",
-                quoteAndCollapse(utils::head(missingPathways, 5)), "."
-            )
-        }
-    } else{
-        pathways <- names(geneSets)
-    }
-
-    emptySets <- pathways[lengths(geneSets[pathways]) == 0]
-    if (length(emptySets)) {
-        warning(
-            length(emptySets),
-            " gene set(s) contain no genes and were removed: ",
-            quoteAndCollapse(utils::head(emptySets, 5)),
-            if (length(emptySets) > 5) ", ..." else "", ".",
-            call. = FALSE
-        )
-        pathways <- setdiff(pathways, emptySets)
-        geneSetsDF <-
-            geneSetsDF[geneSetsDF$pathway %in% pathways, , drop = FALSE]
-    }
-
-    if (!length(pathways)) {
-        stop("No gene sets with genes are left to analyze.")
-    }
-
-    if(verbose) {
-        message("Input is valid. Initializing gsList object...")
-    }
-
-    ### Drop columns added downstream; the rest stay available to 'plotFrom'
-    reservedColumns <- intersect(
-        colnames(geneSetsDF),
-        c('cluster', 'initial_cluster_label')
-    )
-    if( length(reservedColumns) ) {
-        warning(
-            "The following column(s) of 'geneSetsDF' are reserved for ",
-            "internal use and were removed: ",
-            quoteAndCollapse(reservedColumns), "."
-        )
-
-        geneSetsDF <- geneSetsDF[
-            , setdiff(colnames(geneSetsDF), reservedColumns), drop = FALSE
-        ]
-    }
-
-    ### Sorted, so the clustering does not depend on the input order
-    pathways <- sort(pathways, method = "radix")
-    geneSetsDF <- geneSetsDF[
-        order(geneSetsDF$pathway, geneSetsDF$source, method = "radix"),
-        ,
-        drop = FALSE
-    ]
-    rownames(geneSetsDF) <- NULL
-
-    membership <- membershipMatrix(geneSets[pathways])
-    numberOfSources <- dplyr::n_distinct(geneSetsDF$source)
-
-    pkgVersion <- tryCatch(
-        as.character(utils::packageVersion("geneSetSimplifyR")),
-        error = function(e) NA_character_
-    )
-
-    res <- methods::new(
-        "gsList",
-        membership = membership,
-        enrichmentScore = geneSetsDF,
-        metadata = list(
-            n_genes = nrow(membership),
-            n_pathways = ncol(membership),
-            n_sources = numberOfSources,
-            package_version = pkgVersion,
-            initialized_at = Sys.time()
-        )
-    )
-
-    if(verbose) {
-        message(
-            "gsList object created with ", nrow(membership),
-            " genes and ", ncol(membership), " gene sets from ",
-            numberOfSources, " sources"
-        )
-        message("Initialization of gsList object DONE")
-    }
-
-    return(res)
+    geneSetsDF
 }
 
 #' Sparse gene x gene-set membership matrix
