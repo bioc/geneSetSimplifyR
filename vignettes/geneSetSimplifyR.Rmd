@@ -85,6 +85,10 @@ neighbor (SNN) graph, with parameters chosen by benchmarking. It works with
 any gene-set collection and gives each cluster one two-word label made
 from the gene-set names.
 
+```{r schematic, echo=FALSE, out.width="90%", fig.cap="Overview of the geneSetSimplifyR workflow. Enrichment results from one or more conditions are turned into a gene-set by gene matrix weighted by TF-IDF, projected with LSI, and connected in an SNN graph. Louvain clustering of the graph groups the gene sets, and each cluster gets a summary label."}
+knitr::include_graphics("geneSetSimplifyR_schematic.png")
+```
+
 # Installation
 
 `geneSetSimplifyR` can be installed from Bioconductor by copy pasting this
