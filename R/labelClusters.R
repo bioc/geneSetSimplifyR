@@ -27,6 +27,13 @@
 #'   highest score is the label. Clusters with the same top label get their
 #'   second label appended, then their id.
 #'
+#'   Ties are broken alphabetically. They are common in small clusters of
+#'   unrelated gene sets: when every bigram occurs once and only in that
+#'   cluster, all have the same TF-IDF, and when the gene sets are all
+#'   directly linked, their centrality is 0. Such labels (e.g. "A Del" from
+#'   "INFLUENZA_A_DEL_NS1") say little; correct them with
+#'   [updateClusterLabels()] or choose a lower resolution.
+#'
 #'   Words are lowercased before counting, so "DNA Replication" and "DNA
 #'   replication" are the same label candidate, and labels are shown with a
 #'   capital first letter per word ("Dna Replication"). Acronyms and any other
