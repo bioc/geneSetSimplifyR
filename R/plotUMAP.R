@@ -11,7 +11,7 @@
 #'
 #' @param x 'gsList' object with clusters and labels.
 #' @param resolution The cluster resolution to plot. Default `NULL` uses the
-#'   active resolution: the optimal resolution found by `clusterGeneSets()`, or
+#'   active resolution: the resolution selected by `clusterGeneSets()`, or
 #'   the one last set with `updateResolution()` or `updateClusterLabels()`.
 #' @param removeClusterId Logical, if TRUE the cluster number will be removed
 #'   from each cluster label. Default: FALSE.

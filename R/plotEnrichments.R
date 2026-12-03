@@ -5,7 +5,7 @@
 #'
 #' @param x 'gsList' object with clusters and labels.
 #' @param resolution The cluster resolution to plot. Default `NULL` uses the
-#'   active resolution: the optimal resolution found by `clusterGeneSets()`, or
+#'   active resolution: the resolution selected by `clusterGeneSets()`, or
 #'   the one last set with `updateResolution()` or `updateClusterLabels()`.
 #' @param plotFrom Name of the column of the 'enrichmentScore' slot to
 #'   visualize, e.g. 'nlog10pval' or 'enrichment_score'. Only numeric columns

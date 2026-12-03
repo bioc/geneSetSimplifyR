@@ -213,8 +213,8 @@ Please note that:
     data. In practice we recommend using a wider range of resolutions because:
 
 -   They can be utilized and explored downstream
--   `geneSetSimplifyR` picks a default *resolution* (the one with the highest
-    silhouette score) from the ones tested
+-   `geneSetSimplifyR` sets a default *resolution* (the one with the highest
+    silhouette score) from the ones tested, as a starting point
 
 The workflow scales to the long lists it is made for: on a laptop (Apple M3
 Pro), clustering and labeling 1,829 gene sets (the average number of
@@ -242,10 +242,13 @@ tested, so `geneSetSimplifyR()` warns that a lower resolution might score even
 higher; to check, add lower values to `resolution`.
 
 
-Note that the silhouette-based default is only a starting point — we strongly
-encourage users to inspect the clustering at multiple resolutions (e.g. with
-`plotClustree()`, see below) and pick the resolution that best fits their data
-and biological question.
+The silhouette-based default is only a starting point. The silhouette score
+measures how well the clusters are separated, not whether they are biologically
+meaningful, and the scores of different resolutions are often close. We
+therefore recommend choosing the resolution with the cluster tree of
+`plotClustree()` (see [Exploring and verifying clusters]), balancing simplicity
+with the preservation of biological meaning, and setting it with
+`updateResolution()`.
 
 <br> <br>
 
@@ -385,9 +388,9 @@ range of the merges.
 
 The most important thing to get right is the clustering "level" controlled by
 the `resolution` argument (as shown above in the [Cluster and label gene-sets]
-section). `geneSetSimplifyR` picks a sensible default automatically, but we
-always recommend visualizing how different cluster resolutions affect the
-clusters via the [clustree R
+section). `geneSetSimplifyR` sets a default from the silhouette score, but we
+recommend choosing the resolution by visualizing how different cluster
+resolutions affect the clusters via the [clustree R
 package](https://cran.r-project.org/web/packages/clustree/index.html) here
 wrapped in the *plotClustree()* function:
 
@@ -401,7 +404,9 @@ plotClustree(
 
 This is a very powerful way to see how the gene-sets are distributed into
 different clusters and for helping with verifying the clustering "level", as
-determined by the resolution, is correct.
+determined by the resolution, is right for your question: choose the
+resolution that balances simplicity with the preservation of biological
+meaning.
 
 This can naturally be followed up by e.g. a UMAP at a different resolution —
 here resolution 0.6:
@@ -416,7 +421,7 @@ plotUMAP(
 
 Please note the `resolution` parameter is also implemented for most plotting
 functions and for `extractTable()`. When it is left at `NULL`, the *active*
-resolution is used: the optimal one found by `clusterGeneSets()`, or the one you
+resolution is used: the one selected by `clusterGeneSets()`, or the one you
 last chose with `updateResolution()` or `updateClusterLabels(resolution = ...)`.
 
 Let's try to update the default resolution:

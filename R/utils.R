@@ -162,7 +162,7 @@ availableResolutionColumns <- function(x) {
 #' Internal helper shared by the plotting and table functions. An explicit
 #' `resolution` always wins. With `resolution = NULL` the active resolution is
 #' used: the one last set by `updateClusterLabels()` or `updateResolution()`,
-#' or the optimal resolution found by `clusterGeneSets()` if neither was used.
+#' or the resolution selected by `clusterGeneSets()` if neither was used.
 #'
 #' @param x A clustered 'gsList' object.
 #' @param resolution `NULL` or a single resolution that was clustered.
@@ -315,8 +315,9 @@ highlightedClusterNames <- function(
 #' Update default resolution of gsList
 #'
 #' @description Sets the resolution used by all plotting and table functions
-#'   when their `resolution` argument is `NULL`. It replaces the optimal
-#'   resolution found by `clusterGeneSets()` as the default.
+#'   when their `resolution` argument is `NULL`. It replaces the resolution
+#'   selected by `clusterGeneSets()` as the default. Use it after choosing a
+#'   resolution with [plotClustree()].
 #'
 #' @param x 'gsList' object that has been clustered and labeled.
 #' @param resolution Numeric. The clustering resolution to use as the new
@@ -356,8 +357,8 @@ updateResolution <- function(
 #' Extract the resolution currently used by default
 #'
 #' @description Returns the resolution that the plotting and table functions
-#'   use when their `resolution` argument is `NULL`. This is the optimal
-#'   resolution found by `clusterGeneSets()`, unless it was changed with
+#'   use when their `resolution` argument is `NULL`. This is the
+#'   resolution selected by `clusterGeneSets()`, unless it was changed with
 #'   `updateResolution()` or `updateClusterLabels(resolution = ...)`.
 #'
 #' @param x 'gsList' object that has been clustered with the

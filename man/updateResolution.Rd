@@ -17,8 +17,9 @@ default. It must have been used as a resolution in \code{clusterGeneSets()}.}
 }
 \description{
 Sets the resolution used by all plotting and table functions
-when their \code{resolution} argument is \code{NULL}. It replaces the optimal
-resolution found by \code{clusterGeneSets()} as the default.
+when their \code{resolution} argument is \code{NULL}. It replaces the resolution
+selected by \code{clusterGeneSets()} as the default. Use it after choosing a
+resolution with \code{\link[=plotClustree]{plotClustree()}}.
 }
 \examples{
 data(exampleGsList)

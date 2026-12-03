@@ -18,7 +18,7 @@ plotClusterLabels(
 \item{clusterNumber}{Which cluster to plot, given by its cluster number.}
 
 \item{resolution}{The cluster resolution to plot. Default \code{NULL} uses the
-active resolution: the optimal resolution found by \code{clusterGeneSets()}, or
+active resolution: the resolution selected by \code{clusterGeneSets()}, or
 the one last set with \code{updateResolution()} or \code{updateClusterLabels()}.}
 
 \item{nLabels}{The number of labels to plot. Default to 5}

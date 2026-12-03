@@ -10,7 +10,7 @@ extractTable(x, resolution = NULL, summarize = TRUE, removeClusterId = TRUE)
 \item{x}{'gsList' object with clusters and labels.}
 
 \item{resolution}{Numeric. Resolution to extract the table for. Default
-\code{NULL} uses the active resolution: the optimal resolution found by
+\code{NULL} uses the active resolution: the resolution selected by
 \code{clusterGeneSets()}, or the one last set with \code{updateResolution()} or
 \code{updateClusterLabels()}.}
 

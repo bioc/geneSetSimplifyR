@@ -38,7 +38,9 @@ A ggplot2 object
 Graphs a clustering tree showing how the clusters of
 consecutive resolutions relate to each other: each node is a cluster
 (labeled with its top label), and edges show how many gene sets move
-from a cluster at one resolution to a cluster at the next.
+from a cluster at one resolution to a cluster at the next. Use it to
+choose the resolution that balances simplicity with the preservation
+of biological meaning, and set it with \code{\link[=updateResolution]{updateResolution()}}.
 }
 \examples{
 data(exampleGsList)

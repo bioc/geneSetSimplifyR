@@ -24,9 +24,18 @@
 #'       (`Seurat::FindNeighbors()`); see [getSNN()] to get the graph.
 #'     \item The SNN graph is clustered with the Louvain algorithm
 #'       (`Seurat::FindClusters()`) at each resolution.
-#'     \item The resolution with the highest silhouette score is selected (see
-#'       below). The UMAP of the LSI dimensions is computed for plotting.
+#'     \item The resolution with the highest silhouette score is selected as
+#'       the default (see below). The UMAP of the LSI dimensions is computed
+#'       for plotting.
 #'   }
+#'
+#'   **Choosing the resolution.** The selected resolution is a starting
+#'   point, not the answer. The silhouette score measures how well the
+#'   clusters are separated in the SNN graph, not whether they are
+#'   biologically meaningful, and the scores of different resolutions are
+#'   often close. We recommend choosing the resolution with the cluster tree
+#'   of [plotClustree()], which shows how clusters split as the resolution
+#'   grows, and setting it with [updateResolution()].
 #'
 #'   **Silhouette score.** The silhouette width of a gene set compares its
 #'   mean distance to the other gene sets of its cluster with its mean distance
@@ -51,11 +60,12 @@
 #'   Re-clustering an object removes its existing labels, so run
 #'   `labelClusters()` again afterwards.
 #'
-#' @return 'gsList' object with clustering stored. The best resolution (highest
-#'  silhouette score) is annotated and used throughout the rest of the
-#'  workflow (unless specified in subsequent functions).
-#' @seealso [getResolutions()], [silhouetteScores()], [getEmbedding()],
-#'   [getSNN()]
+#' @return 'gsList' object with clustering stored. The resolution with the
+#'  highest silhouette score is the active resolution, used by the plotting
+#'  and table functions unless another one is given or set with
+#'  [updateResolution()].
+#' @seealso [plotClustree()], [updateResolution()], [getResolutions()],
+#'   [silhouetteScores()], [getEmbedding()], [getSNN()]
 #' @export
 #'
 #' @examples
@@ -131,8 +141,9 @@ clusterGeneSets <-
                 resolutionsTested, collapse = "\n"
             ))
             message(
-                "Determined ", bestRes,
-                " as the optimal clustering resolution. This is set as default."
+                "Resolution ", bestRes, " has the highest silhouette score ",
+                "and is set as default. Choose the resolution with ",
+                "plotClustree() and updateResolution()."
             )
             message("Clustering DONE")
         }

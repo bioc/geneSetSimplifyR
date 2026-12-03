@@ -16,7 +16,7 @@ plotViolin(
 \item{x}{'gsList' object with clusters and labels.}
 
 \item{resolution}{The cluster resolution to plot. Default \code{NULL} uses the
-active resolution: the optimal resolution found by \code{clusterGeneSets()}, or
+active resolution: the resolution selected by \code{clusterGeneSets()}, or
 the one last set with \code{updateResolution()} or \code{updateClusterLabels()}.}
 
 \item{plotFrom}{Name of the column of the 'enrichmentScore' slot to

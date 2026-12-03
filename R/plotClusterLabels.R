@@ -10,7 +10,7 @@
 #' @param x 'gsList' object that has been clustered and labeled.
 #' @param clusterNumber Which cluster to plot, given by its cluster number.
 #' @param resolution The cluster resolution to plot. Default `NULL` uses the
-#'   active resolution: the optimal resolution found by `clusterGeneSets()`, or
+#'   active resolution: the resolution selected by `clusterGeneSets()`, or
 #'   the one last set with `updateResolution()` or `updateClusterLabels()`.
 #' @param nLabels The number of labels to plot. Default to 5
 #' @param maxChar The max number of characters of labels shown in plot. Longer

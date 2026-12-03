@@ -2,7 +2,7 @@
 #'
 #' @param x 'gsList' object with clusters and labels.
 #' @param resolution Numeric. Resolution to extract the table for. Default
-#'   `NULL` uses the active resolution: the optimal resolution found by
+#'   `NULL` uses the active resolution: the resolution selected by
 #'   `clusterGeneSets()`, or the one last set with `updateResolution()` or
 #'   `updateClusterLabels()`.
 #' @param summarize Logical indicating whether to summarize the table by
