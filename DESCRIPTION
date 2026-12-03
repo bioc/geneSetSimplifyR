@@ -17,7 +17,10 @@ Authors@R: c(
     family = "Vitting-Seerup",
     email = "krivi@dtu.dk",
     role = "aut",
-    comment = c(ORCID = "0000-0002-6450-0608"))
+    comment = c(ORCID = "0000-0002-6450-0608")),
+  person(given = "Lundbeck Foundation",
+    role = "fnd",
+    comment = "Grant R413-2022-878 to Kristoffer Vitting-Seerup")
     )
 Description: Simplifies the results of gene-set enrichment analysis (GSEA) by
   clustering the enriched gene sets on the genes they share. Gene sets are
