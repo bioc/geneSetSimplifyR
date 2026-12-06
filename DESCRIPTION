@@ -1,7 +1,7 @@
 Package: geneSetSimplifyR
 Type: Package
 Title: Simplify Gene-Set Enrichment Analysis
-Version: 0.99.0
+Version: 0.99.1
 Authors@R: c(
   person(given = "Chiao-Yu",
     family = "Hsieh",
