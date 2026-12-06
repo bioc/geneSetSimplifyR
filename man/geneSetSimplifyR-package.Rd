@@ -24,5 +24,10 @@ Authors:
   \item Kristoffer Vitting-Seerup \email{krivi@dtu.dk} (\href{https://orcid.org/0000-0002-6450-0608}{ORCID})
 }
 
+Other contributors:
+\itemize{
+  \item Lundbeck Foundation (Grant R413-2022-878 to Kristoffer Vitting-Seerup) [funder]
+}
+
 }
 \keyword{internal}

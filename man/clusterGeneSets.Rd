@@ -54,6 +54,19 @@ the default (see below). The UMAP of the LSI dimensions is computed
 for plotting.
 }
 
+\strong{How the defaults were chosen.} The defaults come from a grid search
+on 101 enrichment results (MSigDB C5 gene sets) of public RNA-seq
+comparisons, taken from the 100 studies (199 comparisons) collected by
+Dam et al. (2023, \doi{10.1186/s12915-023-01724-w}). The grid compared
+whether to drop the first LSI dimension, the number of neighbors K, the
+TF-IDF variant, the distance metric for the nearest-neighbor search and
+the clustering algorithm. The combination kept was the one with the
+highest median, over the 101 results, of the best silhouette score
+across the resolution grid. The grid search used one gene-set
+collection, so the defaults may not be the best for others, and the
+silhouette score measures how well the clusters are separated, not
+whether they are biologically meaningful.
+
 \strong{Choosing the resolution.} The selected resolution is a starting
 point, not the answer. The silhouette score measures how well the
 clusters are separated in the SNN graph, not whether they are

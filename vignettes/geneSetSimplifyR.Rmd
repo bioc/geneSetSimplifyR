@@ -81,7 +81,9 @@ not give each cluster a summary label:
 
 `geneSetSimplifyR` weights genes by TF-IDF, embeds the gene sets with
 latent semantic indexing (LSI) and clusters them on a shared nearest
-neighbor (SNN) graph, with parameters chosen by benchmarking. It works with
+neighbor (SNN) graph. The default parameters were chosen by a grid search on
+101 enrichment results from the RNA-seq studies of our article above, and
+`?clusterGeneSets` describes what was compared and the limits. It works with
 any gene-set collection and gives each cluster one two-word label made
 from the gene-set names.
 
